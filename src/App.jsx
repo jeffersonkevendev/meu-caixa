@@ -4,7 +4,7 @@ import {
   Receipt, LayoutGrid, Bell, PawPrint, Pizza, Laptop, ShoppingBasket, Settings2, Search, ShoppingCart, Image as IconeImagem, Car, Utensils, Cross, Wifi, Flame, Gift, Smartphone, GraduationCap, Shirt, Dumbbell, HeartPulse, Clock, CalendarDays, Plus, Pencil, Trash2, Check, X, Wallet, CreditCard, ArrowRight, FileDown,
   CheckCircle2, Circle, Download, LogOut, Mail, Lock, Eye, EyeOff, UserPlus, ShieldCheck,
   ArrowLeft, User, Users, Phone, Calculator as IconeCalculadora, Delete, Home,
-  BarChart3, MoreHorizontal, ChevronRight, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle,
+  BarChart3, MoreHorizontal, ChevronRight, FileText, Copy, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle,
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import {
@@ -235,6 +235,7 @@ const DADOS_PADRAO_NUVEM = {
   receitas: [],
   cartoes: CARTOES_PADRAO,
   pagamentosCartaoPagos: {},
+  relatorioPagos: {},
   orcamentoMensal: 0,
 };
 
@@ -287,6 +288,7 @@ function useDadosNuvem(uid) {
     setReceitas: criarSetter("receitas"),
     setCartoes: criarSetter("cartoes"),
     setPagamentosCartaoPagos: criarSetter("pagamentosCartaoPagos"),
+    setRelatorioPagos: criarSetter("relatorioPagos"),
     setOrcamentoMensal: criarSetter("orcamentoMensal"),
     carregando: estado.carregando,
     salvando: estado.salvando,
@@ -509,7 +511,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   const [atalhoEntradas, setAtalhoEntradas] = useState(null);
   const [aba, setAba] = useLocalStorageState("meu-caixa:aba-ativa", "inicio");
   const [erroSaida, setErroSaida] = useState("");
-  const { despesas, setDespesas, receitas, setReceitas, cartoes, setCartoes, pagamentosCartaoPagos, setPagamentosCartaoPagos, orcamentoMensal, setOrcamentoMensal, carregando, salvando, temPendencias, erroNuvem, tentarNovamente } = useDadosNuvem(compartilhamento.uidDono);
+  const { despesas, setDespesas, receitas, setReceitas, cartoes, setCartoes, pagamentosCartaoPagos, setPagamentosCartaoPagos, relatorioPagos, setRelatorioPagos, orcamentoMensal, setOrcamentoMensal, carregando, salvando, temPendencias, erroNuvem, tentarNovamente } = useDadosNuvem(compartilhamento.uidDono);
   const [mostrarListaCartoes, setMostrarListaCartoes] = useState(false);
   const [cartaoOpcoesId, setCartaoOpcoesId] = useState(null);
   const [mostrarCalculadora, setMostrarCalculadora] = useState(false);
@@ -532,7 +534,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   }, [nomeDoUsuario, primeiroNomeDoUsuario]);
 
   // ---------- navegação (abas deslizáveis) ----------
-  const abas = ["inicio", "despesas", "perfil", "graficos", "entradas", ...cartoes.map((c) => `cartao-${c.id}`)];
+  const abas = ["inicio", "despesas", "perfil", "graficos", "entradas", "relatorio", ...cartoes.map((c) => `cartao-${c.id}`)];
   const indiceAbaBruto = abas.indexOf(aba);
   const indiceAba = indiceAbaBruto === -1 ? 0 : indiceAbaBruto;
 
@@ -627,7 +629,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
 
   // ---------- exportar dados ----------
   const exportarDados = () => {
-    const payload = { despesas, receitas, cartoes, pagamentosCartaoPagos, orcamentoMensal, pessoasAutomaticas, exportadoEm: new Date().toISOString() };
+    const payload = { despesas, receitas, cartoes, pagamentosCartaoPagos, relatorioPagos, orcamentoMensal, pessoasAutomaticas, exportadoEm: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -694,8 +696,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   };
 
   const cartaoAtivo = cartoes.find((c) => `cartao-${c.id}` === aba);
-  const acento = aba === "despesas" || aba === "inicio" || aba === "perfil" || (aba === "graficos" || aba === "entradas") ? COR.ouro : cartaoAtivo?.cor || COR.roxo;
-  const acentoClaro = aba === "despesas" || aba === "inicio" || aba === "perfil" || (aba === "graficos" || aba === "entradas") ? COR.ouroClaro : cartaoAtivo?.corClara || COR.roxoClaro;
+  const acento = aba === "despesas" || aba === "inicio" || aba === "perfil" || aba === "relatorio" || (aba === "graficos" || aba === "entradas") ? COR.ouro : cartaoAtivo?.cor || COR.roxo;
+  const acentoClaro = aba === "despesas" || aba === "inicio" || aba === "perfil" || aba === "relatorio" || (aba === "graficos" || aba === "entradas") ? COR.ouroClaro : cartaoAtivo?.corClara || COR.roxoClaro;
 
   const sairDaConta = async () => {
     if (temPendencias) return;
@@ -818,6 +820,9 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
             <EntradasTab receitas={receitas} onAtualizarReceitas={setReceitas} onRegistrarExclusao={(itens) => setUltimaExclusao({ tipo: "receita", itens, label: "Entrada excluída" })} nomeUsuario={(usuario.displayName || usuario.email || "").split(/\s+/)[0]} atalho={atalhoEntradas} onVoltar={() => setAba(atalhoEntradas?.origem === "graficos" ? "graficos" : "inicio")} />
           </div>
+          <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
+            <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} relatorioPagos={relatorioPagos || {}} onAtualizarRelatorioPagos={setRelatorioPagos} />
+          </div>
           {cartoes.map((cartao) => (
             <div key={cartao.id} className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0">
               <CartaoTab
@@ -853,7 +858,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                 setAba(`cartao-${destino.id}`);
               } else setMostrarListaCartoes(true);
             } },
-            { label: "Gráficos", Icon: BarChart3, ativo: aba === "graficos", acao: () => setAba("graficos") }
+            { label: "Gráficos", Icon: BarChart3, ativo: aba === "graficos", acao: () => setAba("graficos") },
+            { label: "Relatório", Icon: FileText, ativo: aba === "relatorio", acao: () => setAba("relatorio") }
           ].map(({ label, Icon, ativo, acao }) => (
             <button key={label} aria-current={ativo ? "page" : undefined} onClick={acao} type="button" className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] sm:text-xs font-semibold" style={{ color: ativo ? "#2563EB" : COR.tintaSuave, background: "transparent", minHeight: 48 }}>
               <Icon size={21} /><span>{label}</span>
@@ -1425,6 +1431,190 @@ function InicioTab({ receitas = [], onAbrirEntradas, despesas, cartoes, pessoasA
 
     </div>
   );
+}
+
+// ===================== ABA RELATÓRIO =====================
+// Despesas que entram no bloco "Despesas gerais" (divididas por dois). A busca ignora acentos e
+// olha a descrição e a categoria da despesa. Para incluir outra conta, é só acrescentar o nome aqui.
+const DESPESAS_GERAIS_RELATORIO = ["Água", "Energia", "Internet", "Gás", "Condomínio", "Financiamento"];
+const PADRAO_DESPESAS_GERAIS = new RegExp(`\\b(${DESPESAS_GERAIS_RELATORIO.map(normalizarBusca).join("|")})\\b`);
+const ehDespesaGeral = (d) => PADRAO_DESPESAS_GERAIS.test(normalizarBusca(`${d.descricao || ""} ${d.categoria || ""}`));
+// Quem divide as contas com o dono do app e tem "Já pago" / "Falta" no relatório.
+const PESSOA_ACERTO_RELATORIO = "Filipe";
+
+const centavosDe = (v) => Math.round(Number(v || 0) * 100);
+
+function montarRelatorioPessoas({ despesas, cartoes, nomeUsuario, mes, relatorioPagos }) {
+  const gerais = despesas.filter((d) => chaveDoMes(d.vencimento) === mes && ehDespesaGeral(d));
+  const totalGeraisCent = gerais.reduce((s, d) => s + centavosDe(d.valor), 0);
+  const metadeUsuario = Math.ceil(totalGeraisCent / 2);
+  const primeiroUsuario = primeiroNomeDe(nomeUsuario) || "Você";
+  const pessoas = [{ nome: primeiroUsuario, acerto: false }, { nome: PESSOA_ACERTO_RELATORIO, acerto: true }];
+
+  return pessoas.map((pessoa, i) => {
+    const id = normalizarBusca(pessoa.nome);
+    const blocos = [];
+    if (gerais.length) {
+      blocos.push({
+        chave: "gerais", titulo: "Despesas gerais", tipo: "despesa",
+        itens: gerais.map((d) => ({ id: d.id, descricao: d.descricao, parcela: "", valorCent: centavosDe(d.valor) })),
+        subtotalCent: i === 0 ? metadeUsuario : totalGeraisCent - metadeUsuario,
+        nota: `Total do mês ${fmt(totalGeraisCent / 100)} ÷ 2`,
+      });
+    }
+    for (const cartao of cartoes) {
+      const compras = (cartao.compras || []).filter((c) => chaveDoMes(c.data) === mes && normalizarBusca(primeiroNomeDe(c.nome)) === id);
+      if (!compras.length) continue;
+      blocos.push({
+        chave: `cartao-${cartao.id}`, titulo: cartao.nome, tipo: "compra",
+        itens: compras.map((c) => { const info = dadosParcelamento(c); return { id: c.id, descricao: info.descricao, parcela: info.parcelada ? `${info.numero}/${info.total}` : "", valorCent: centavosDe(c.valor) }; }),
+        subtotalCent: compras.reduce((s, c) => s + centavosDe(c.valor), 0),
+        nota: "",
+      });
+    }
+    const totalCent = blocos.reduce((s, b) => s + b.subtotalCent, 0);
+    const chavePago = `${mes}:${id}`;
+    const pagoCent = pessoa.acerto ? centavosDe(relatorioPagos?.[chavePago]) : 0;
+    return { ...pessoa, id, blocos, totalCent, chavePago, pagoCent, faltaCent: totalCent - pagoCent };
+  });
+}
+
+function textoResumoPessoa(pessoa, mes) {
+  const v = (cent) => fmt(cent / 100);
+  const linhas = [`${pessoa.nome} — ${rotuloDoMes(mes)}`, ""];
+  for (const b of pessoa.blocos) {
+    linhas.push(`${b.titulo}: ${v(b.subtotalCent)}`);
+    if (b.nota) linhas.push(`(${b.nota})`);
+    for (const item of b.itens) linhas.push(`- ${item.descricao}${item.parcela ? ` (${item.parcela})` : ""}: ${v(item.valorCent)}`);
+    linhas.push("");
+  }
+  linhas.push(`Total geral: ${v(pessoa.totalCent)}`);
+  if (pessoa.acerto) { linhas.push(`Já pago: ${v(pessoa.pagoCent)}`); linhas.push(`Falta: ${v(pessoa.faltaCent)}`); }
+  return linhas.join("\n");
+}
+
+async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; }
+  catch {
+    const campo = document.createElement("textarea");
+    campo.value = texto; campo.setAttribute("readonly", ""); campo.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(campo); campo.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    campo.remove();
+    return ok;
+  }
+}
+
+function CampoJaPago({ valor, onSalvar, nome }) {
+  const [texto, setTexto] = useState(valor > 0 ? formatarValorDigitado(String(Math.round(valor * 100))) : "");
+  const salvar = () => { const n = valorMascaradoParaNumero(texto); onSalvar(Number.isFinite(n) && n > 0 ? n : 0); };
+  return <input
+    inputMode="numeric" placeholder="0,00" aria-label={`Já pago por ${nome}`} value={texto}
+    onChange={(e) => setTexto(formatarValorDigitado(e.target.value))}
+    onBlur={salvar}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+    className="border rounded-xl px-3 text-right text-sm font-semibold"
+    style={{ width: 120, borderColor: COR.linha, color: COR.tinta }}
+  />;
+}
+
+function RelatorioTab({ despesas, cartoes, nomeUsuario, relatorioPagos, onAtualizarRelatorioPagos }) {
+  const [mesSelecionado, setMesSelecionado] = useState(mesAtualChave());
+  const [abertas, setAbertas] = useState({});
+  const [copiado, setCopiado] = useState(null);
+
+  const meses = useMemo(() => {
+    const chaves = new Set();
+    for (const d of despesas) if (ehDespesaGeral(d) && chaveDoMes(d.vencimento)) chaves.add(chaveDoMes(d.vencimento));
+    for (const c of cartoes) for (const compra of c.compras || []) if (chaveDoMes(compra.data)) chaves.add(chaveDoMes(compra.data));
+    return preencherIntervaloMeses([...chaves]);
+  }, [despesas, cartoes]);
+
+  const pessoas = useMemo(
+    () => montarRelatorioPessoas({ despesas, cartoes, nomeUsuario, mes: mesSelecionado, relatorioPagos }),
+    [despesas, cartoes, nomeUsuario, mesSelecionado, relatorioPagos]
+  );
+
+  const alternar = (chave) => setAbertas((atual) => ({ ...atual, [chave]: !atual[chave] }));
+  const v = (cent) => fmt(cent / 100);
+  const avatares = [{ fundo: "#DBEAFE", cor: "#2563EB" }, { fundo: "#EDE2FF", cor: "#6923A6" }];
+
+  const copiar = async (pessoa) => {
+    const ok = await copiarTexto(textoResumoPessoa(pessoa, mesSelecionado));
+    if (!ok) return;
+    setCopiado(pessoa.id);
+    setTimeout(() => setCopiado((atual) => (atual === pessoa.id ? null : atual)), 2000);
+  };
+
+  const salvarJaPago = (chave, valor) => onAtualizarRelatorioPagos((prev) => ({ ...(prev || {}), [chave]: valor }));
+
+  return <section aria-label="Relatório de despesas por pessoa" className="flex flex-col gap-4">
+    <div>
+      <h2 className="fonte-display text-2xl" style={{ color: COR.tinta }}>Relatório</h2>
+      <p className="text-sm mt-1" style={{ color: COR.tintaSuave }}>Resumo do mês por pessoa: despesas gerais e cartões.</p>
+    </div>
+    <CarrosselMeses meses={meses} mesSelecionado={mesSelecionado} onSelecionar={setMesSelecionado} corAtiva={COR.ouro} />
+
+    {pessoas.map((pessoa, i) => {
+      const avatar = avatares[i % avatares.length];
+      return <article key={pessoa.id} className="rounded-2xl border overflow-hidden" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 2px 8px rgba(15,23,42,0.025)" }}>
+        <div className="flex items-center gap-3 p-4">
+          <span className="rounded-full flex items-center justify-center shrink-0 font-bold" style={{ width: 40, height: 40, background: avatar.fundo, color: avatar.cor, fontSize: 20 }}>{pessoa.nome.charAt(0).toLocaleUpperCase("pt-BR")}</span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-bold break-words">{pessoa.nome}</h3>
+            <p className="text-xs" style={{ color: COR.tintaSuave }}>{rotuloDoMes(mesSelecionado)}</p>
+          </div>
+          <button type="button" onClick={() => copiar(pessoa)} disabled={!pessoa.blocos.length} className="inline-flex items-center gap-1 rounded-full px-3 text-xs font-semibold disabled:opacity-40" style={{ minHeight: 32, background: copiado === pessoa.id ? COR.verdeClaro : COR.ouroClaro, color: copiado === pessoa.id ? COR.verde : COR.ouro }}>
+            {copiado === pessoa.id ? <Check size={13} /> : <Copy size={13} />}{copiado === pessoa.id ? "Copiado" : "Copiar resumo"}
+          </button>
+        </div>
+
+        {pessoa.blocos.length ? <div className="border-t" style={{ borderColor: COR.linha }}>
+          {pessoa.blocos.map((bloco) => {
+            const chave = `${pessoa.id}:${bloco.chave}`;
+            const aberto = !!abertas[chave];
+            const quantidade = bloco.itens.length;
+            const rotuloQuantidade = bloco.tipo === "despesa" ? (quantidade === 1 ? "despesa" : "despesas") : (quantidade === 1 ? "compra" : "compras");
+            return <div key={bloco.chave} className="border-b last:border-b-0" style={{ borderColor: COR.linha }}>
+              <button type="button" aria-expanded={aberto} onClick={() => alternar(chave)} className="w-full flex items-center gap-2 px-4 py-3 text-left" style={{ minHeight: 56 }}>
+                <ChevronRight size={18} className="shrink-0" style={{ color: COR.tintaSuave, transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold break-words">{bloco.titulo}</span>
+                  <span className="block text-xs" style={{ color: COR.tintaSuave }}>{quantidade} {rotuloQuantidade}</span>
+                </span>
+                <span className="text-sm font-bold whitespace-nowrap fonte-mono">{v(bloco.subtotalCent)}</span>
+              </button>
+              {aberto && <div className="px-4 pb-3 pl-10 flex flex-col gap-2">
+                {bloco.itens.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words" style={{ color: COR.tinta }}>{item.descricao}{item.parcela && <span className="ml-2 text-xs rounded-md px-1.5 py-0.5" style={{ background: COR.papelEscuro, color: COR.tintaSuave }}>Parcela {item.parcela}</span>}</span>
+                  <span className="shrink-0 whitespace-nowrap fonte-mono" style={{ color: COR.tintaSuave }}>{v(item.valorCent)}</span>
+                </div>)}
+                {bloco.nota && <p className="text-xs pt-2 border-t" style={{ color: COR.tintaSuave, borderColor: COR.linha }}>{bloco.nota} = {v(bloco.subtotalCent)}</p>}
+              </div>}
+            </div>;
+          })}
+        </div> : <p className="px-4 pb-4 text-sm" style={{ color: COR.tintaSuave }}>Nada lançado para {pessoa.nome} neste mês.</p>}
+
+        <div className="px-4 py-3 flex flex-col gap-2" style={{ background: COR.papel, borderTop: `1px solid ${COR.linha}` }}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-bold">Total geral</span>
+            <span className="text-lg font-bold whitespace-nowrap fonte-mono">{v(pessoa.totalCent)}</span>
+          </div>
+          {pessoa.acerto && <>
+            <div className="flex items-center justify-between gap-3">
+              <label className="text-sm" style={{ color: COR.tintaSuave }}>Já pago</label>
+              <CampoJaPago key={`${pessoa.chavePago}:${pessoa.pagoCent}`} nome={pessoa.nome} valor={pessoa.pagoCent / 100} onSalvar={(valor) => salvarJaPago(pessoa.chavePago, valor)} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm" style={{ color: COR.tintaSuave }}>{pessoa.faltaCent < 0 ? "Pago a mais" : "Falta"}</span>
+              <span className="text-sm font-bold whitespace-nowrap fonte-mono" style={{ color: pessoa.faltaCent > 0 ? COR.vermelho : COR.verde }}>{v(Math.abs(pessoa.faltaCent))}</span>
+            </div>
+          </>}
+        </div>
+      </article>;
+    })}
+  </section>;
 }
 
 // ===================== ABA DESPESAS =====================
