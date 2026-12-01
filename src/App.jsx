@@ -235,7 +235,6 @@ const DADOS_PADRAO_NUVEM = {
   receitas: [],
   cartoes: CARTOES_PADRAO,
   pagamentosCartaoPagos: {},
-  relatorioPagos: {},
   orcamentoMensal: 0,
 };
 
@@ -288,7 +287,6 @@ function useDadosNuvem(uid) {
     setReceitas: criarSetter("receitas"),
     setCartoes: criarSetter("cartoes"),
     setPagamentosCartaoPagos: criarSetter("pagamentosCartaoPagos"),
-    setRelatorioPagos: criarSetter("relatorioPagos"),
     setOrcamentoMensal: criarSetter("orcamentoMensal"),
     carregando: estado.carregando,
     salvando: estado.salvando,
@@ -511,7 +509,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   const [atalhoEntradas, setAtalhoEntradas] = useState(null);
   const [aba, setAba] = useLocalStorageState("meu-caixa:aba-ativa", "inicio");
   const [erroSaida, setErroSaida] = useState("");
-  const { despesas, setDespesas, receitas, setReceitas, cartoes, setCartoes, pagamentosCartaoPagos, setPagamentosCartaoPagos, relatorioPagos, setRelatorioPagos, orcamentoMensal, setOrcamentoMensal, carregando, salvando, temPendencias, erroNuvem, tentarNovamente } = useDadosNuvem(compartilhamento.uidDono);
+  const { despesas, setDespesas, receitas, setReceitas, cartoes, setCartoes, pagamentosCartaoPagos, setPagamentosCartaoPagos, orcamentoMensal, setOrcamentoMensal, carregando, salvando, temPendencias, erroNuvem, tentarNovamente } = useDadosNuvem(compartilhamento.uidDono);
   const [mostrarListaCartoes, setMostrarListaCartoes] = useState(false);
   const [cartaoOpcoesId, setCartaoOpcoesId] = useState(null);
   const [mostrarCalculadora, setMostrarCalculadora] = useState(false);
@@ -629,7 +627,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
 
   // ---------- exportar dados ----------
   const exportarDados = () => {
-    const payload = { despesas, receitas, cartoes, pagamentosCartaoPagos, relatorioPagos, orcamentoMensal, pessoasAutomaticas, exportadoEm: new Date().toISOString() };
+    const payload = { despesas, receitas, cartoes, pagamentosCartaoPagos, orcamentoMensal, pessoasAutomaticas, exportadoEm: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -821,7 +819,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             <EntradasTab receitas={receitas} onAtualizarReceitas={setReceitas} onRegistrarExclusao={(itens) => setUltimaExclusao({ tipo: "receita", itens, label: "Entrada excluída" })} nomeUsuario={(usuario.displayName || usuario.email || "").split(/\s+/)[0]} atalho={atalhoEntradas} onVoltar={() => setAba(atalhoEntradas?.origem === "graficos" ? "graficos" : "inicio")} />
           </div>
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
-            <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} relatorioPagos={relatorioPagos || {}} onAtualizarRelatorioPagos={setRelatorioPagos} />
+            <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
           </div>
           {cartoes.map((cartao) => (
             <div key={cartao.id} className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0">
@@ -1473,7 +1471,7 @@ function montarRelatorioPessoas({ despesas, cartoes, nomeUsuario, mes, relatorio
       });
     }
     const totalCent = blocos.reduce((s, b) => s + b.subtotalCent, 0);
-    const chavePago = `${mes}:${id}`;
+    const chavePago = `relatorio-pago:${mes}:${id}`;
     const pagoCent = pessoa.acerto ? centavosDe(relatorioPagos?.[chavePago]) : 0;
     return { ...pessoa, id, blocos, totalCent, chavePago, pagoCent, faltaCent: totalCent - pagoCent };
   });
