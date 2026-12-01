@@ -819,7 +819,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             <EntradasTab receitas={receitas} onAtualizarReceitas={setReceitas} onRegistrarExclusao={(itens) => setUltimaExclusao({ tipo: "receita", itens, label: "Entrada excluída" })} nomeUsuario={(usuario.displayName || usuario.email || "").split(/\s+/)[0]} atalho={atalhoEntradas} onVoltar={() => setAba(atalhoEntradas?.origem === "graficos" ? "graficos" : "inicio")} />
           </div>
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
-            <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
+            <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} membros={compartilhamento.membros} uidDono={compartilhamento.uidDono} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
           </div>
           {cartoes.map((cartao) => (
             <div key={cartao.id} className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0">
@@ -1437,7 +1437,7 @@ function InicioTab({ receitas = [], onAbrirEntradas, despesas, cartoes, pessoasA
 const DESPESAS_GERAIS_RELATORIO = ["Água", "Energia", "Internet", "Gás", "Condomínio", "Financiamento"];
 const PADRAO_DESPESAS_GERAIS = new RegExp(`\\b(${DESPESAS_GERAIS_RELATORIO.map(normalizarBusca).join("|")})\\b`);
 const ehDespesaGeral = (d) => PADRAO_DESPESAS_GERAIS.test(normalizarBusca(`${d.descricao || ""} ${d.categoria || ""}`));
-// Quem divide as contas com o dono do app e tem "Já pago" / "Falta" no relatório.
+// Segunda pessoa do relatório (a que divide as contas com o dono do app).
 const PESSOA_ACERTO_RELATORIO = "Filipe";
 
 const centavosDe = (v) => Math.round(Number(v || 0) * 100);
@@ -1447,7 +1447,7 @@ function montarRelatorioPessoas({ despesas, cartoes, nomeUsuario, mes, relatorio
   const totalGeraisCent = gerais.reduce((s, d) => s + centavosDe(d.valor), 0);
   const metadeUsuario = Math.ceil(totalGeraisCent / 2);
   const primeiroUsuario = primeiroNomeDe(nomeUsuario) || "Você";
-  const pessoas = [{ nome: primeiroUsuario, acerto: false }, { nome: PESSOA_ACERTO_RELATORIO, acerto: true }];
+  const pessoas = [{ nome: primeiroUsuario }, { nome: PESSOA_ACERTO_RELATORIO }];
 
   return pessoas.map((pessoa, i) => {
     const id = normalizarBusca(pessoa.nome);
@@ -1472,7 +1472,7 @@ function montarRelatorioPessoas({ despesas, cartoes, nomeUsuario, mes, relatorio
     }
     const totalCent = blocos.reduce((s, b) => s + b.subtotalCent, 0);
     const chavePago = `relatorio-pago:${mes}:${id}`;
-    const pagoCent = pessoa.acerto ? centavosDe(relatorioPagos?.[chavePago]) : 0;
+    const pagoCent = centavosDe(relatorioPagos?.[chavePago]);
     return { ...pessoa, id, blocos, totalCent, chavePago, pagoCent, faltaCent: totalCent - pagoCent };
   });
 }
@@ -1487,7 +1487,8 @@ function textoResumoPessoa(pessoa, mes) {
     linhas.push("");
   }
   linhas.push(`Total geral: ${v(pessoa.totalCent)}`);
-  if (pessoa.acerto) { linhas.push(`Já pago: ${v(pessoa.pagoCent)}`); linhas.push(`Falta: ${v(pessoa.faltaCent)}`); }
+  if (pessoa.pagoCent > 0) linhas.push(`Já pago: - ${v(pessoa.pagoCent)}`);
+  linhas.push(`${pessoa.faltaCent < 0 ? "Pago a mais" : "Falta"}: ${v(Math.abs(pessoa.faltaCent))}`);
   return linhas.join("\n");
 }
 
@@ -1504,20 +1505,51 @@ async function copiarTexto(texto) {
   }
 }
 
-function CampoJaPago({ valor, onSalvar, nome }) {
-  const [texto, setTexto] = useState(valor > 0 ? formatarValorDigitado(String(Math.round(valor * 100))) : "");
-  const salvar = () => { const n = valorMascaradoParaNumero(texto); onSalvar(Number.isFinite(n) && n > 0 ? n : 0); };
-  return <input
-    inputMode="numeric" placeholder="0,00" aria-label={`Já pago por ${nome}`} value={texto}
-    onChange={(e) => setTexto(formatarValorDigitado(e.target.value))}
-    onBlur={salvar}
-    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-    className="border rounded-xl px-3 text-right text-sm font-semibold"
-    style={{ width: 120, borderColor: COR.linha, color: COR.tinta }}
-  />;
+function LinhaJaPago({ nome, valor, onSalvar, onExcluir }) {
+  const [editando, setEditando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [texto, setTexto] = useState("");
+  const abrir = () => {
+    setTexto(valor > 0 ? formatarValorDigitado(String(Math.round(valor * 100))) : "");
+    setConfirmando(false);
+    setEditando(true);
+  };
+  const novoValor = valorMascaradoParaNumero(texto);
+  const valido = Number.isFinite(novoValor) && novoValor > 0;
+  const salvar = () => { if (!valido) return; onSalvar(novoValor); setEditando(false); };
+  const botaoIcone = "rounded-full flex items-center justify-center shrink-0";
+
+  if (editando) return <div className="flex items-center gap-2">
+    <input
+      autoFocus inputMode="numeric" placeholder="0,00" aria-label={`Valor já pago por ${nome}`} value={texto}
+      onChange={(e) => setTexto(formatarValorDigitado(e.target.value))}
+      onKeyDown={(e) => { if (e.key === "Enter") salvar(); if (e.key === "Escape") setEditando(false); }}
+      className="border rounded-xl px-3 text-sm font-semibold min-w-0 flex-1"
+      style={{ minHeight: 44, borderColor: COR.verde, color: COR.tinta, background: "#fff" }}
+    />
+    <button type="button" onClick={salvar} disabled={!valido} className="rounded-xl px-4 text-sm font-bold text-white disabled:opacity-40" style={{ minHeight: 44, background: COR.verde }}>Salvar</button>
+    <button type="button" onClick={() => setEditando(false)} aria-label="Cancelar" className={botaoIcone} style={{ width: 44, height: 44, color: COR.tintaSuave }}><X size={18} /></button>
+  </div>;
+
+  if (valor > 0) return <div className="flex items-center gap-2 rounded-xl pl-3 pr-1" style={{ background: COR.verdeClaro, minHeight: 48 }}>
+    <span className="text-sm font-semibold flex-1" style={{ color: COR.verde }}>Já pago</span>
+    <span className="text-sm font-bold whitespace-nowrap fonte-mono" style={{ color: COR.verde }}>- {fmt(valor)}</span>
+    {confirmando ? <>
+      <span className="text-xs font-semibold" style={{ color: COR.vermelho }}>Excluir?</span>
+      <button type="button" onClick={() => { setConfirmando(false); onExcluir(); }} className="rounded-lg px-3 text-xs font-bold text-white" style={{ minHeight: 40, background: COR.vermelho }}>Sim</button>
+      <button type="button" onClick={() => setConfirmando(false)} className="rounded-lg px-2 text-xs font-semibold" style={{ minHeight: 40, color: COR.tintaSuave }}>Não</button>
+    </> : <>
+      <button type="button" onClick={abrir} aria-label="Editar já pago" className={botaoIcone} style={{ width: 40, height: 40, color: COR.verde }}><Pencil size={16} /></button>
+      <button type="button" onClick={() => setConfirmando(true)} aria-label="Excluir já pago" className={botaoIcone} style={{ width: 40, height: 40, color: COR.verde }}><Trash2 size={16} /></button>
+    </>}
+  </div>;
+
+  return <button type="button" onClick={abrir} className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-semibold" style={{ minHeight: 44, borderColor: COR.verde, color: COR.verde }}>
+    <Plus size={16} />Adicionar já pago
+  </button>;
 }
 
-function RelatorioTab({ despesas, cartoes, nomeUsuario, relatorioPagos, onAtualizarRelatorioPagos }) {
+function RelatorioTab({ despesas, cartoes, nomeUsuario, membros = [], uidDono, relatorioPagos, onAtualizarRelatorioPagos }) {
   const [mesSelecionado, setMesSelecionado] = useState(mesAtualChave());
   const [abertas, setAbertas] = useState({});
   const [copiado, setCopiado] = useState(null);
@@ -1536,7 +1568,9 @@ function RelatorioTab({ despesas, cartoes, nomeUsuario, relatorioPagos, onAtuali
 
   const alternar = (chave) => setAbertas((atual) => ({ ...atual, [chave]: !atual[chave] }));
   const v = (cent) => fmt(cent / 100);
-  const avatares = [{ fundo: "#DBEAFE", cor: "#2563EB" }, { fundo: "#EDE2FF", cor: "#6923A6" }];
+  // Foto do Google: procura o membro da conta compartilhada pelo primeiro nome; a primeira pessoa (dono) cai no responsável da conta.
+  const membroDaPessoa = (pessoa, i) =>
+    membros.find((m) => normalizarBusca(primeiroNomeDe(m.nome)) === pessoa.id) || (i === 0 ? membros.find((m) => m.uid === uidDono) : null) || null;
 
   const copiar = async (pessoa) => {
     const ok = await copiarTexto(textoResumoPessoa(pessoa, mesSelecionado));
@@ -1555,10 +1589,10 @@ function RelatorioTab({ despesas, cartoes, nomeUsuario, relatorioPagos, onAtuali
     <CarrosselMeses meses={meses} mesSelecionado={mesSelecionado} onSelecionar={setMesSelecionado} corAtiva={COR.ouro} />
 
     {pessoas.map((pessoa, i) => {
-      const avatar = avatares[i % avatares.length];
+      const membro = membroDaPessoa(pessoa, i);
       return <article key={pessoa.id} className="rounded-2xl border overflow-hidden" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 2px 8px rgba(15,23,42,0.025)" }}>
         <div className="flex items-center gap-3 p-4">
-          <span className="rounded-full flex items-center justify-center shrink-0 font-bold" style={{ width: 40, height: 40, background: avatar.fundo, color: avatar.cor, fontSize: 20 }}>{pessoa.nome.charAt(0).toLocaleUpperCase("pt-BR")}</span>
+          <AvatarCompartilhado membro={{ nome: pessoa.nome, foto: membro?.foto }} tamanho={44} />
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold break-words">{pessoa.nome}</h3>
             <p className="text-xs" style={{ color: COR.tintaSuave }}>{rotuloDoMes(mesSelecionado)}</p>
@@ -1599,16 +1633,11 @@ function RelatorioTab({ despesas, cartoes, nomeUsuario, relatorioPagos, onAtuali
             <span className="text-sm font-bold">Total geral</span>
             <span className="text-lg font-bold whitespace-nowrap fonte-mono">{v(pessoa.totalCent)}</span>
           </div>
-          {pessoa.acerto && <>
-            <div className="flex items-center justify-between gap-3">
-              <label className="text-sm" style={{ color: COR.tintaSuave }}>Já pago</label>
-              <CampoJaPago key={`${pessoa.chavePago}:${pessoa.pagoCent}`} nome={pessoa.nome} valor={pessoa.pagoCent / 100} onSalvar={(valor) => salvarJaPago(pessoa.chavePago, valor)} />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm" style={{ color: COR.tintaSuave }}>{pessoa.faltaCent < 0 ? "Pago a mais" : "Falta"}</span>
-              <span className="text-sm font-bold whitespace-nowrap fonte-mono" style={{ color: pessoa.faltaCent > 0 ? COR.vermelho : COR.verde }}>{v(Math.abs(pessoa.faltaCent))}</span>
-            </div>
-          </>}
+          <LinhaJaPago key={`${pessoa.chavePago}:${pessoa.pagoCent}`} nome={pessoa.nome} valor={pessoa.pagoCent / 100} onSalvar={(valor) => salvarJaPago(pessoa.chavePago, valor)} onExcluir={() => salvarJaPago(pessoa.chavePago, 0)} />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm" style={{ color: COR.tintaSuave }}>{pessoa.faltaCent < 0 ? "Pago a mais" : "Falta"}</span>
+            <span className="text-sm font-bold whitespace-nowrap fonte-mono" style={{ color: pessoa.faltaCent > 0 ? COR.vermelho : COR.verde }}>{v(Math.abs(pessoa.faltaCent))}</span>
+          </div>
         </div>
       </article>;
     })}
