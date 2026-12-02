@@ -1568,9 +1568,12 @@ function RelatorioTab({ despesas, cartoes, nomeUsuario, membros = [], uidDono, r
 
   const alternar = (chave) => setAbertas((atual) => ({ ...atual, [chave]: !atual[chave] }));
   const v = (cent) => fmt(cent / 100);
-  // Foto do Google: procura o membro da conta compartilhada pelo primeiro nome; a primeira pessoa (dono) cai no responsável da conta.
+  // Foto do Google: tenta pelo primeiro nome; se o nome da conta Google for diferente (ex.: "FIH"),
+  // a primeira pessoa usa o responsável da conta e a segunda usa o outro membro da conta compartilhada.
   const membroDaPessoa = (pessoa, i) =>
-    membros.find((m) => normalizarBusca(primeiroNomeDe(m.nome)) === pessoa.id) || (i === 0 ? membros.find((m) => m.uid === uidDono) : null) || null;
+    membros.find((m) => normalizarBusca(primeiroNomeDe(m.nome)) === pessoa.id)
+    || (i === 0 ? membros.find((m) => m.uid === uidDono) : membros.find((m) => m.uid !== uidDono))
+    || null;
 
   const copiar = async (pessoa) => {
     const ok = await copiarTexto(textoResumoPessoa(pessoa, mesSelecionado));
