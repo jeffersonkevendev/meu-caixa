@@ -2129,27 +2129,37 @@ function excluirCompraComParcelas(compras, id) {
 }
 
 function limparCompartilhamento(c) {
-  const { compartilhamentoId, parteCompartilhada, nomePrincipal, nomeDivisao, valorCompartilhado, ...resto } = c;
+  const { compartilhamentoId, parteCompartilhada, nomePrincipal, nomeDivisao, nomesDivisao, valorCompartilhado, ...resto } = c;
   return resto;
 }
 
-function dividirRegistrosCompras(registros, nomePrincipal, nomeOutraPessoa, compartilhamentoId = uid(), anteriores = []) {
-  const nome = nomePrincipal.trim(), outro = nomeOutraPessoa.trim();
-  if (!outro || nome.toLocaleLowerCase("pt-BR") === outro.toLocaleLowerCase("pt-BR"))
-    throw new Error("Informe o nome de outra pessoa para dividir a compra.");
+function dividirRegistrosCompras(registros, nomePrincipal, outrasPessoas, compartilhamentoId = uid(), anteriores = []) {
+  const nome = nomePrincipal.trim();
+  const lista = Array.isArray(outrasPessoas) ? outrasPessoas : [outrasPessoas];
+  const chaveNome = (n) => String(n || "").trim().toLocaleLowerCase("pt-BR");
+  const outros = [];
+  for (const item of lista) {
+    const limpo = String(item || "").trim();
+    if (!limpo || chaveNome(limpo) === chaveNome(nome) || outros.some((o) => chaveNome(o) === chaveNome(limpo))) continue;
+    outros.push(limpo);
+  }
+  if (!outros.length) throw new Error("Informe o nome de pelo menos uma outra pessoa para dividir a compra.");
+  const pessoas = [nome, ...outros];
   return registros.flatMap((registro) => {
     const base = limparCompartilhamento(registro);
     const centavos = Math.round(Math.abs(base.valor) * 100);
-    if (centavos < 2) throw new Error("O valor precisa ser de pelo menos R$ 0,02 para dividir entre duas pessoas.");
+    if (centavos < pessoas.length) throw new Error(`O valor precisa ser de pelo menos ${fmt(pessoas.length / 100)} para dividir entre ${pessoas.length} pessoas.`);
     const sinal = base.valor < 0 ? -1 : 1;
-    const valores = [Math.ceil(centavos / 2), Math.floor(centavos / 2)];
-    return [nome, outro].map((pessoa, parte) => {
+    // Divisão igual; os centavos que sobram vão para as primeiras partes.
+    const piso = Math.floor(centavos / pessoas.length), resto = centavos % pessoas.length;
+    return pessoas.map((pessoa, parte) => {
       const anterior = anteriores.find((c) => c.parteCompartilhada === parte && c.data === base.data && c.parcelaNumero === base.parcelaNumero);
+      const valorParte = piso + (parte < resto ? 1 : 0);
       return {
         ...base, id: parte === 0 ? base.id : (anterior?.id || uid()), nome: pessoa,
-        valor: sinal * valores[parte] / 100, compartilhamentoId, parteCompartilhada: parte,
-        nomePrincipal: nome, nomeDivisao: outro, valorCompartilhado: base.valor,
-        ...(base.parcelaGrupoId ? { parcelaGrupoId: parte === 0 ? base.parcelaGrupoId : `${base.parcelaGrupoId}:parte2` } : {}),
+        valor: sinal * valorParte / 100, compartilhamentoId, parteCompartilhada: parte,
+        nomePrincipal: nome, nomeDivisao: outros[0], nomesDivisao: outros, valorCompartilhado: base.valor,
+        ...(base.parcelaGrupoId ? { parcelaGrupoId: parte === 0 ? base.parcelaGrupoId : `${base.parcelaGrupoId}:parte${parte + 1}` } : {}),
       };
     });
   });
@@ -2182,22 +2192,53 @@ function editarCompraComDivisao(compras, id, rascunho) {
   return [...mantidas, ...novas];
 }
 
-function OpcaoDividirCompra({ ativa, onAtiva, pessoa, onPessoa, nome, valor, negativo, cor }) {
+function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, negativo, cor }) {
+  const [digitado, setDigitado] = useState("");
+  const lista = Array.isArray(pessoas) ? pessoas : [];
+  const chaveNome = (n) => String(n || "").trim().toLocaleLowerCase("pt-BR");
+  const adicionar = (texto = digitado) => {
+    const novos = String(texto).split(",").map((n) => n.trim()).filter(Boolean);
+    const final = [...lista];
+    for (const n of novos) {
+      if (chaveNome(n) === chaveNome(nome) || final.some((p) => chaveNome(p) === chaveNome(n))) continue;
+      final.push(n);
+    }
+    if (final.length !== lista.length) onPessoas(final);
+    setDigitado("");
+  };
+  const remover = (i) => onPessoas(lista.filter((_, idx) => idx !== i));
   const magnitude = valorMascaradoParaNumero(valor);
   const centavos = Number.isFinite(magnitude) ? Math.round(magnitude * 100) : 0;
   const sinal = negativo ? -1 : 1;
+  const nomes = [nome.trim() || "Quem comprou", ...lista];
+  const piso = Math.floor(centavos / nomes.length), resto = centavos % nomes.length;
   return (
     <>
       <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
         <input type="checkbox" checked={!!ativa} onChange={(e) => onAtiva(e.target.checked)} className="w-4 h-4" style={{ accentColor: cor }} />
-        Dividir com outra pessoa
+        Dividir com outras pessoas
       </label>
       {ativa && <>
-        <Campo label="Dividir com"><input className={inputBase} style={{ borderColor: COR.linha }} placeholder="Ex: Filipe" value={pessoa} onChange={(e) => onPessoa(e.target.value)} /></Campo>
-        <p className="text-xs" style={{ color: COR.tintaSuave }}>Informe o valor total da compra ou da parcela. A divisão será feita em duas partes iguais.</p>
-        {centavos >= 2 && <div className="rounded-xl p-3 text-sm flex flex-col gap-1" style={{ background: COR.papelEscuro }}>
-          <span>{nome.trim() || "Quem comprou"}: <strong>{fmt(sinal * Math.ceil(centavos / 2) / 100)}</strong></span>
-          <span>{pessoa.trim() || "Outra pessoa"}: <strong>{fmt(sinal * Math.floor(centavos / 2) / 100)}</strong></span>
+        <Campo label="Dividir com">
+          {lista.length > 0 && <div className="flex flex-wrap gap-2 mb-2">
+            {lista.map((p, i) => (
+              <span key={p + i} className="inline-flex items-center gap-1 rounded-full text-sm" style={{ background: COR.papelEscuro, color: COR.tinta, padding: "4px 6px 4px 12px" }}>
+                {p}
+                <button type="button" aria-label={`Remover ${p}`} onClick={() => remover(i)} className="p-1" style={{ color: COR.tintaSuave }}><X size={14} /></button>
+              </span>
+            ))}
+          </div>}
+          <div className="flex items-center gap-2">
+            <input className={inputBase} style={{ borderColor: COR.linha }} placeholder={lista.length ? "Adicionar mais alguém" : "Ex: Filipe"} value={digitado}
+              onChange={(e) => { const v = e.target.value; if (v.includes(",")) adicionar(v); else setDigitado(v); }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionar(); } }}
+              onBlur={() => { if (digitado.trim()) adicionar(); }} />
+            <button type="button" aria-label="Adicionar pessoa" onClick={() => adicionar()} className="rounded-full p-2 shrink-0" style={{ background: cor, color: "#fff" }}><Plus size={18} /></button>
+          </div>
+        </Campo>
+        <p className="text-xs" style={{ color: COR.tintaSuave }}>Informe o valor total da compra ou da parcela. A divisão será feita em partes iguais entre todas as pessoas.</p>
+        {centavos >= nomes.length && lista.length > 0 && <div className="rounded-xl p-3 text-sm flex flex-col gap-1" style={{ background: COR.papelEscuro }}>
+          {nomes.map((n, i) => <span key={n + i}>{n}: <strong>{fmt(sinal * (piso + (i < resto ? 1 : 0)) / 100)}</strong></span>)}
         </div>}
       </>}
     </>
@@ -2216,7 +2257,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const [valorNegativo, setValorNegativo] = useState(false);
   const [pagamentoAntecipado, setPagamentoAntecipado] = useState(false);
   const [dividir, setDividir] = useState(false);
-  const [dividirCom, setDividirCom] = useState("");
+  const [dividirCom, setDividirCom] = useState([]);
   const [erroNovaCompra, setErroNovaCompra] = useState("");
   const [mesCompra, setMesCompra] = useState(mesAtualChave());
   const [parcelada, setParcelada] = useState(false);
@@ -2290,7 +2331,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
     }
     onAtualizarCompras([...compras, ...novosRegistros]);
     setDividir(false);
-    setDividirCom("");
+    setDividirCom([]);
     setNova({ nome: "", compra: "", valor: "", data: "", grupoOrcamento: "sem" });
     setValorNegativo(false);
     setPagamentoAntecipado(false);
@@ -2306,7 +2347,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
     const info = dadosParcelamento(c);
     setErroEdicao("");
     setEditandoId(c.id);
-    setRascunho({ ...c, grupoOrcamento: grupoOrcamento(c), nome: c.nomePrincipal || c.nome, dividir: !!c.compartilhamentoId, dividirCom: c.nomeDivisao || "", compra: info.descricao, valor: formatarValorDigitado(String(Math.round(Math.abs(c.valorCompartilhado ?? c.valor) * 100))), negativo: c.valor < 0 && c.tipoLancamento !== "pagamento_antecipado", antecipado: c.tipoLancamento === "pagamento_antecipado", mes: chaveDoMes(c.data), parcelada: info.parcelada, parcelaAtual: String(info.numero), totalParcelas: info.parcelada ? String(info.total) : "" });
+    setRascunho({ ...c, grupoOrcamento: grupoOrcamento(c), nome: c.nomePrincipal || c.nome, dividir: !!c.compartilhamentoId, dividirCom: Array.isArray(c.nomesDivisao) ? c.nomesDivisao : (c.nomeDivisao ? [c.nomeDivisao] : []), compra: info.descricao, valor: formatarValorDigitado(String(Math.round(Math.abs(c.valorCompartilhado ?? c.valor) * 100))), negativo: c.valor < 0 && c.tipoLancamento !== "pagamento_antecipado", antecipado: c.tipoLancamento === "pagamento_antecipado", mes: chaveDoMes(c.data), parcelada: info.parcelada, parcelaAtual: String(info.numero), totalParcelas: info.parcelada ? String(info.total) : "" });
   };
 
   const salvarEdicao = () => {
@@ -2458,7 +2499,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
             </>
           )}
 
-          <OpcaoDividirCompra ativa={dividir} onAtiva={setDividir} pessoa={dividirCom} onPessoa={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor={corPrincipal} />
+          <OpcaoDividirCompra ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor={corPrincipal} />
           {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
           <div className="flex gap-2 justify-end mt-1">
             <button onClick={() => { setMostrarForm(false); setFerramenta(null); }} className="px-3 py-1.5 text-sm rounded-2xl" style={{ color: COR.tintaSuave }}>
@@ -2528,7 +2569,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
                     <p className="text-xs" style={{ color: COR.tintaSuave }}>O valor informado é o de cada parcela. Ao salvar, esta e as próximas parcelas serão atualizadas, uma por mês. As anteriores serão mantidas.</p>
                   </>}
                   {!rascunho.parcelada && dadosParcelamento(c).parcelada && <p className="text-xs" style={{ color: COR.tintaSuave }}>Ao salvar sem parcelamento, esta compra terá apenas um lançamento. As próximas parcelas serão removidas; as anteriores serão mantidas.</p>}
-                  <OpcaoDividirCompra ativa={rascunho.dividir} onAtiva={(v) => setRascunho({ ...rascunho, dividir: v })} pessoa={rascunho.dividirCom} onPessoa={(v) => setRascunho({ ...rascunho, dividirCom: v })} nome={rascunho.nome} valor={rascunho.valor} negativo={rascunho.negativo || rascunho.antecipado} cor={corPrincipal} />
+                  <OpcaoDividirCompra ativa={rascunho.dividir} onAtiva={(v) => setRascunho({ ...rascunho, dividir: v })} pessoas={rascunho.dividirCom} onPessoas={(v) => setRascunho({ ...rascunho, dividirCom: v })} nome={rascunho.nome} valor={rascunho.valor} negativo={rascunho.negativo || rascunho.antecipado} cor={corPrincipal} />
                   {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
                   <div className="flex gap-2 justify-end">
                     <button aria-label="Cancelar edição" onClick={cancelarEdicao} className="p-1.5 rounded-2xl" style={{ color: COR.tintaSuave }}><X size={16} /></button>
@@ -2545,7 +2586,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
                       {dadosParcelamento(c).parcelada && <p className="text-xs mt-1" style={{ color: COR.tintaSuave }}>Parcela {dadosParcelamento(c).numero}/{dadosParcelamento(c).total}</p>}
                       <div className="flex items-center gap-3 mt-2">
                         <button type="button" aria-label={`Editar ${dadosParcelamento(c).descricao}`} onClick={() => iniciarEdicao(compras.find((original) => original.id === c.id) || c)} className="p-1" style={{ color: COR.tintaSuave }}><Pencil size={18} /></button>
-                        <BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} aviso={dadosParcelamento(c).parcelada ? (c.compartilhamentoId ? "Todas as parcelas das duas pessoas" : "Todas as parcelas") : ""} onConfirmar={() => excluir(c.id)} />
+                        <BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} aviso={dadosParcelamento(c).parcelada ? (c.compartilhamentoId ? "Todas as parcelas de todas as pessoas" : "Todas as parcelas") : ""} onConfirmar={() => excluir(c.id)} />
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2 max-w-[45%] text-right">
