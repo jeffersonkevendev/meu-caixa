@@ -1315,7 +1315,13 @@ function InicioTab({ receitas = [], onAbrirEntradas, despesas, cartoes, pessoasA
       const chave = chaveDoMes(compra.data);
       (porMes[chave] ||= []).push(compra);
     }
-    return { ...c, totalMes: totalAutomaticoEmMes(porMes, mesAtual, pessoasAutomaticas, c) };
+    const comprasDoMes = porMes[mesAtual] || [];
+    const totalCartaoMes = comprasDoMes.reduce((s, compra) => s + (Number(compra.valor) || 0), 0);
+    return {
+      ...c,
+      totalMes: totalAutomaticoEmMes(porMes, mesAtual, pessoasAutomaticas, c),
+      totalCartaoMes,
+    };
   }), [cartoes, mesAtual, pessoasAutomaticas]);
 
   const totalEntradas = totalEntradasDoMes(receitas, mesAtual);
@@ -1399,18 +1405,19 @@ function InicioTab({ receitas = [], onAbrirEntradas, despesas, cartoes, pessoasA
           {cartoesComTotal.map((c) => (
             <button
               key={c.id}
+              type="button"
+              aria-label={`Abrir fatura de ${c.nome}`}
               onClick={() => onIrPara(`cartao-${c.id}`)}
-              className="flex items-center justify-between rounded-2xl px-4 py-3"
+              className="flex items-center rounded-2xl px-4 py-3 text-left w-full"
               style={{ background: COR.cartao, border: `1px solid ${COR.linha}` }}
             >
-              <div className="flex items-center gap-3 min-w-0 text-left">
+              <div className="flex items-center gap-3 min-w-0">
                 <IconeBanco cartao={c} />
                 <div className="min-w-0">
                   <span className="block text-sm font-semibold truncate" style={{ color: COR.texto }}>{c.nome}</span>
-                  <span className="block fonte-mono text-base font-bold mt-1" style={{ color: COR.texto }}>{valorVisivel(c.totalMes)}</span>
+                  <span className="block fonte-mono text-base font-bold mt-1" style={{ color: COR.texto }}>{valorVisivel(c.totalCartaoMes)}</span>
                 </div>
               </div>
-              <ChevronRight size={20} color={COR.tintaSuave} className="shrink-0 ml-2" aria-hidden="true" />
             </button>
           ))}
           {cartoesComTotal.length === 0 && (
