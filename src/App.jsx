@@ -159,6 +159,14 @@ const totalAutomaticoEmMes = (comprasPorMesObj, chave, pessoas, cartao) => {
   return (comprasPorMesObj[chave] || []).filter((c) => ehPessoaAutomatica(c.nome, incluidos)).reduce((s, c) => s + c.valor, 0);
 };
 
+// Total da fatura de um cartão em um mês (mesma regra do resumo da tela inicial).
+const totalCartaoNoMes = (cartao, chave, pessoas) => {
+  const porMes = {};
+  for (const compra of cartao.compras || []) (porMes[chaveDoMes(compra.data)] ||= []).push(compra);
+  return totalAutomaticoEmMes(porMes, chave, pessoas, cartao);
+};
+const nomeDoMesCartao = (chave) => String(MESES[parseInt(String(chave).slice(5, 7), 10) - 1] || "").toLowerCase();
+
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 
 // Máscara de valor monetário: digita só números, a vírgula e os centavos vão se ajustando sozinhos.
@@ -511,6 +519,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   const [erroSaida, setErroSaida] = useState("");
   const { despesas, setDespesas, receitas, setReceitas, cartoes, setCartoes, pagamentosCartaoPagos, setPagamentosCartaoPagos, orcamentoMensal, setOrcamentoMensal, carregando, salvando, temPendencias, erroNuvem, tentarNovamente } = useDadosNuvem(compartilhamento.uidDono);
   const [mostrarListaCartoes, setMostrarListaCartoes] = useState(false);
+  const mesFaturaCartoes = mesResumoInicial();
   const [cartaoOpcoesId, setCartaoOpcoesId] = useState(null);
   const [mostrarCalculadora, setMostrarCalculadora] = useState(false);
   const [painelCabecalho, setPainelCabecalho] = useState(null);
@@ -847,15 +856,22 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             ) : (
               <div className="flex flex-col gap-3">
                 {cartoes.map((c) => {
-                  const selecionado = String(cartaoSelecionadoId) === String(c.id);
-                  return <div key={c.id} className="rounded-xl border overflow-hidden" style={{ borderColor: selecionado ? "#2563EB" : COR.linha, background: selecionado ? "#EFF6FF" : COR.cartao, borderWidth: selecionado ? 2 : 1 }}>
-                    <div className="flex items-center">
-                      <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left"><IconeBanco cartao={c} /><span className="flex-1 break-words text-sm font-semibold" style={{ color: COR.tinta }}>{c.nome}</span></button>
-                      <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={cartaoOpcoesId === c.id} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: COR.tintaSuave }}><ChevronRight size={20} style={{ transform: cartaoOpcoesId === c.id ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
+                  const corCard = identificarBancoCartao(c) === "nubank" ? "#820AD1" : (c.cor || COR.ouro);
+                  const faturaMes = totalCartaoNoMes(c, mesFaturaCartoes, pessoasAutomaticas);
+                  const aberto = cartaoOpcoesId === c.id;
+                  return <div key={c.id} className="rounded-2xl overflow-hidden" style={{ background: corCard, color: "#FFFFFF", boxShadow: `0 6px 16px ${corCard}33` }}>
+                    <div className="flex items-start">
+                      <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 text-left p-4">
+                        <IconeBanco cartao={c} tamanho={40} />
+                        <p className="mt-4 text-sm break-words" style={{ opacity: 0.9 }}>{c.nome}</p>
+                        <p className="text-2xl font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(faturaMes)}</p>
+                        <p className="text-xs mt-0.5" style={{ opacity: 0.85 }}>Fatura de {nomeDoMesCartao(mesFaturaCartoes)}</p>
+                      </button>
+                      <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={aberto} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: "#FFFFFF" }}><ChevronRight size={20} style={{ transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
                     </div>
-                    {cartaoOpcoesId === c.id && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ borderTop: `1px solid ${COR.linha}`, background: COR.papel }}>
-                      <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.ouro }}><Settings2 size={18} />Editar cartão</button>
-                      <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { setCartaoParaExcluir(c); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.vermelho }}><Trash2 size={18} />Excluir cartão</button>
+                    {aberto && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ background: "rgba(0,0,0,0.2)" }}>
+                      <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF" }}><Settings2 size={18} />Editar cartão</button>
+                      <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { setCartaoParaExcluir(c); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF", background: "rgba(255,255,255,0.18)" }}><Trash2 size={18} />Excluir cartão</button>
                     </div>}
                   </div>;
                 })}
