@@ -532,7 +532,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   }, [nomeDoUsuario, primeiroNomeDoUsuario]);
 
   // ---------- navegação (abas deslizáveis) ----------
-  const abas = ["inicio", "despesas", "perfil", "graficos", "entradas", "relatorio", ...cartoes.map((c) => `cartao-${c.id}`)];
+  const abas = ["inicio", "despesas", "perfil", "graficos", "entradas", "relatorio", "cartoes", ...cartoes.map((c) => `cartao-${c.id}`)];
   const indiceAbaBruto = abas.indexOf(aba);
   const indiceAba = indiceAbaBruto === -1 ? 0 : indiceAbaBruto;
 
@@ -592,7 +592,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
     const paleta = corDoCartao(cartoes.length);
     setCartoes((prev) => [...prev, { id, nome, cor: paleta.cor, corClara: paleta.corClara, diaVencimento: diaNovoCartao ? Number(diaNovoCartao) : diaVencimentoCartao({ nome }), compras: [] }]);
     setCartaoSelecionadoId(id);
-    setAba(`cartao-${id}`);
+    setAba("cartoes");
     setNomeNovoCartao("");
     setMostrarAddCartao(false);
     setMostrarListaCartoes(false);
@@ -613,7 +613,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
   const excluirCartao = (id) => {
     const removido = cartoes.find((c) => c.id === id);
     if (removido) setUltimaExclusao({ tipo: "cartao", itens: [removido], label: "Cartão excluído" });
-    if (aba === `cartao-${id}`) setAba("inicio");
+    if (aba === `cartao-${id}`) setAba("cartoes");
     setCartoes((prev) => prev.filter((c) => c.id !== id));
     setCartaoSelecionadoId((atual) => (atual === id ? null : atual));
   };
@@ -821,6 +821,49 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
             <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} membros={compartilhamento.membros} uidDono={compartilhamento.uidDono} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
           </div>
+          <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h2 className="text-xl font-bold" style={{ color: COR.tinta }}>Seus cartões</h2>
+                <p className="text-sm mt-1" style={{ color: COR.tintaSuave }}>Selecione um cartão para abrir a fatura.</p>
+              </div>
+            </div>
+            {mostrarAddCartao ? (
+              <form className="rounded-2xl border p-4 flex flex-col gap-4" style={{ borderColor: COR.linha, background: COR.cartao }} aria-label={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onSubmit={(e) => { e.preventDefault(); adicionarCartao(); }}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <button type="button" aria-label="Voltar à lista de cartões" onClick={() => { setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao(""); }} className="p-1 -ml-1"><ArrowLeft size={20} /></button>
+                    <h3 className="text-base font-semibold" style={{ color: COR.tinta }}>{cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"}</h3>
+                  </div>
+                </div>
+                <Campo label="Nome do cartão"><input autoFocus required value={nomeNovoCartao} onChange={(e) => setNomeNovoCartao(e.target.value)} placeholder="Ex: Cartão Inter" className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
+                <Campo label="Dia de vencimento"><select className={inputBase + " w-full"} value={diaNovoCartao} onChange={(e) => setDiaNovoCartao(e.target.value)} style={{ borderColor: COR.linha }}><option value="">{identificarBancoCartao({ nome: nomeNovoCartao }) === "nubank" ? "Dia 08 (padrão Nubank)" : "Não informado"}</option>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={String(i + 1)}>Dia {String(i + 1).padStart(2, "0")}</option>)}</select></Campo>
+                <p className="text-xs" style={{ color: COR.tintaSuave }}>Nos meses mais curtos, será usado o último dia do mês.</p>
+                <div className="flex gap-2 justify-end">
+                  <button type="button" onClick={() => { setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao(""); }} className="px-4 py-3 rounded-xl text-sm font-semibold" style={{ color: COR.tintaSuave }}>Cancelar</button>
+                  <button type="submit" disabled={!nomeNovoCartao.trim()} className="px-4 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40" style={{ background: COR.ouro }}>{cartaoConfigurando ? "Salvar" : "Adicionar"}</button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {cartoes.map((c) => {
+                  const selecionado = String(cartaoSelecionadoId) === String(c.id);
+                  return <div key={c.id} className="rounded-xl border overflow-hidden" style={{ borderColor: selecionado ? "#2563EB" : COR.linha, background: selecionado ? "#EFF6FF" : COR.cartao, borderWidth: selecionado ? 2 : 1 }}>
+                    <div className="flex items-center">
+                      <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left"><IconeBanco cartao={c} /><span className="flex-1 break-words text-sm font-semibold" style={{ color: COR.tinta }}>{c.nome}</span></button>
+                      <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={cartaoOpcoesId === c.id} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: COR.tintaSuave }}><ChevronRight size={20} style={{ transform: cartaoOpcoesId === c.id ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
+                    </div>
+                    {cartaoOpcoesId === c.id && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ borderTop: `1px solid ${COR.linha}`, background: COR.papel }}>
+                      <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.ouro }}><Settings2 size={18} />Editar cartão</button>
+                      <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { setCartaoParaExcluir(c); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.vermelho }}><Trash2 size={18} />Excluir cartão</button>
+                    </div>}
+                  </div>;
+                })}
+                {!cartoes.length && <p className="text-sm py-4" style={{ color: COR.tintaSuave }}>Nenhum cartão cadastrado.</p>}
+                <button type="button" onClick={() => { setCartaoConfigurando(null); setDiaNovoCartao(""); setCartaoOpcoesId(null); setNomeNovoCartao(""); setMostrarAddCartao(true); }} className="p-3 rounded-xl font-semibold text-white" style={{ background: COR.ouro }}><Plus size={18} className="inline mr-2" />Adicionar cartão</button>
+              </div>
+            )}
+          </div>
           {cartoes.map((cartao) => (
             <div key={cartao.id} className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0">
               <CartaoTab
@@ -846,15 +889,10 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
         <div className="max-w-2xl mx-auto flex justify-around py-2">
           {[{ label: "Início", Icon: Home, ativo: aba === "inicio" || aba === "entradas", acao: () => setAba("inicio") },
             { label: "Despesas", Icon: Wallet, ativo: aba === "despesas", acao: () => setAba("despesas") },
-            { label: "Cartões", Icon: CreditCard, ativo: aba.startsWith("cartao-"), acao: () => {
-              const destino = cartoes.length === 1 ? cartoes[0] : cartoes.find((c) => String(c.id) === String(cartaoSelecionadoId));
-              setCartaoOpcoesId(null); setMostrarAddCartao(false); setNomeNovoCartao("");
-              if (destino && aba !== `cartao-${destino.id}`) {
-                setCartaoSelecionadoId(destino.id);
-                fecharPopupCartoes();
-                setArraste(0);
-                setAba(`cartao-${destino.id}`);
-              } else setMostrarListaCartoes(true);
+            { label: "Cartões", Icon: CreditCard, ativo: aba === "cartoes" || aba.startsWith("cartao-"), acao: () => {
+              setCartaoOpcoesId(null); setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao("");
+              setArraste(0);
+              setAba("cartoes");
             } },
             { label: "Gráficos", Icon: BarChart3, ativo: aba === "graficos", acao: () => setAba("graficos") },
             { label: "Relatório", Icon: FileText, ativo: aba === "relatorio", acao: () => setAba("relatorio") }
@@ -865,52 +903,6 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
           ))}
         </div>
       </nav>
-      {mostrarListaCartoes && (
-        <div role="dialog" aria-modal="true" aria-label="Seus cartões" className="fixed inset-0 z-50 flex items-center justify-center p-5 oculta-impressao" style={{ background: "rgba(15,23,42,0.35)" }} onClick={fecharPopupCartoes} onKeyDown={(e) => { if (e.key === "Escape") fecharPopupCartoes(); }}>
-          <style>{`
-            @keyframes cartao-form-entrar { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-            .cartao-form-entrar { animation: cartao-form-entrar 240ms ease-out; }
-            @media (prefers-reduced-motion: reduce) { .cartao-form-entrar { animation: none; } }
-          `}</style>
-          <div className="w-full max-w-sm rounded-2xl p-5 overflow-hidden" style={{ background: COR.cartao, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-2">
-                {mostrarAddCartao && <button type="button" aria-label="Voltar à lista de cartões" onClick={() => { setMostrarAddCartao(false); setNomeNovoCartao(""); }} className="p-2 -ml-2"><ArrowLeft size={20} /></button>}
-                <h2 className="text-lg font-bold">Seus cartões</h2>
-              </div>
-              <button type="button" aria-label="Fechar cartões" onClick={fecharPopupCartoes} className="p-2"><X size={20} /></button>
-            </div>
-            {mostrarAddCartao ? (
-              <form className="cartao-form-entrar flex flex-col gap-4" aria-label={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onSubmit={(e) => { e.preventDefault(); adicionarCartao(); }}>
-                <div><h3 className="text-base font-semibold" style={{ color: COR.ouro }}>{cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"}</h3><p className="text-xs mt-1" style={{ color: COR.tintaSuave }}>{cartaoConfigurando ? "Altere o nome e o dia de vencimento." : "Informe o nome e o vencimento do seu cartão."}</p></div>
-                <Campo label="Nome do cartão"><input autoFocus required value={nomeNovoCartao} onChange={(e) => setNomeNovoCartao(e.target.value)} placeholder="Ex: Cartão Inter" className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
-                <Campo label="Dia de vencimento"><select className={inputBase + " w-full"} value={diaNovoCartao} onChange={(e) => setDiaNovoCartao(e.target.value)} style={{ borderColor: COR.linha }}><option value="">{identificarBancoCartao({ nome: nomeNovoCartao }) === "nubank" ? "Dia 08 (padrão Nubank)" : "Não informado"}</option>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={String(i + 1)}>Dia {String(i + 1).padStart(2, "0")}</option>)}</select></Campo>
-                <p className="text-xs" style={{ color: COR.tintaSuave }}>Nos meses mais curtos, será usado o último dia do mês.</p>
-                <div className="flex gap-2 justify-end">
-                  <button type="button" onClick={fecharPopupCartoes} className="px-4 py-3 rounded-xl text-sm font-semibold" style={{ color: COR.tintaSuave }}>Cancelar</button>
-                  <button type="submit" disabled={!nomeNovoCartao.trim()} className="px-4 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40" style={{ background: COR.ouro }}>{cartaoConfigurando ? "Salvar" : "Adicionar"}</button>
-                </div>
-              </form>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {cartoes.map((c) => <div key={c.id} className="rounded-xl border overflow-hidden" style={{ borderColor: COR.linha }}>
-                  <div className="flex items-center">
-                    <button type="button" aria-label={`Abrir ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); fecharPopupCartoes(); }} className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left"><IconeBanco cartao={c} /><span className="flex-1 break-words text-sm font-semibold">{c.nome}</span></button>
-                    <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={cartaoOpcoesId === c.id} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: COR.tintaSuave }}><ChevronRight size={20} style={{ transform: cartaoOpcoesId === c.id ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
-                  </div>
-                  {cartaoOpcoesId === c.id && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ borderTop: `1px solid ${COR.linha}`, background: COR.papel }}>
-                    <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.ouro }}><Settings2 size={18} />Editar cartão</button>
-                    <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { fecharPopupCartoes(); setCartaoParaExcluir(c); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: COR.vermelho }}><Trash2 size={18} />Excluir cartão</button>
-                  </div>}
-                </div>)}
-                {!cartoes.length && <p className="text-sm" style={{ color: COR.tintaSuave }}>Nenhum cartão cadastrado.</p>}
-                <button type="button" onClick={() => { setCartaoConfigurando(null); setDiaNovoCartao(""); setCartaoOpcoesId(null); setNomeNovoCartao(""); setMostrarAddCartao(true); }} className="p-3 rounded-xl font-semibold text-white" style={{ background: COR.ouro }}><Plus size={18} className="inline mr-2" />Adicionar cartão</button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {ultimaExclusao && <div role="status" aria-live="polite" className="fixed left-4 right-4 z-50 max-w-sm mx-auto rounded-2xl p-3 flex items-center gap-3 oculta-impressao" style={{ bottom: "calc(82px + env(safe-area-inset-bottom, 0px))", background: COR.tinta, color: "white", boxShadow: "0 8px 24px rgba(15,23,42,0.2)" }}>
         <span className="flex-1 text-sm">{ultimaExclusao.label}</span><button onClick={desfazerExclusao} className="text-sm font-bold py-2" style={{ color: "#93C5FD" }}>Desfazer</button><button aria-label="Fechar aviso de exclusão" onClick={() => setUltimaExclusao(null)} className="p-1"><X size={16} /></button>
       </div>}
