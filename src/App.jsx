@@ -381,7 +381,7 @@ function TelaLogin({ erroInicial }) {
   };
 
     return (
-      <div className="min-h-screen w-full overflow-x-hidden text-white" style={{ background: 'linear-gradient(135deg, #022c22 0%, #065f46 34%, #0f766e 58%, #0b2a4a 100%)', fontFamily: "'Inter', ui-sans-serif, system-ui" }}>
+      <div className="min-h-screen relative w-full overflow-x-hidden text-white" style={{ background: 'linear-gradient(135deg, #022c22 0%, #065f46 34%, #0f766e 58%, #0b2a4a 100%)', fontFamily: "'Inter', ui-sans-serif, system-ui" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .fonte-display { font-family: 'Inter', ui-sans-serif, system-ui; font-weight: 700; letter-spacing: -0.025em; }
