@@ -2,7 +2,7 @@
 
 Aplicativo web de controle financeiro pessoal para organizar receitas, despesas e compras no cartão, com identificação de pessoas e sincronização pelo Firebase.
 
-**[Acessar o aplicativo](https://jeffersonkevendev.github.io/gestor-financeiro/)**
+**[Acessar o aplicativo](https://jeffersonkevendev.github.io/meu-caixa/)**
 
 ## Funcionalidades
 
@@ -39,8 +39,8 @@ Aplicativo web de controle financeiro pessoal para organizar receitas, despesas 
 Use Node.js 20, como no workflow de publicação, e npm.
 
 ```bash
-git clone https://github.com/jeffersonkevendev/gestor-financeiro.git
-cd gestor-financeiro
+git clone https://github.com/jeffersonkevendev/meu-caixa.git
+cd meu-caixa
 npm install
 npm run dev
 ```
@@ -91,9 +91,9 @@ O repositório já possui o workflow `.github/workflows/deploy.yml`.
 1. Em **Settings → Pages**, selecione **GitHub Actions** como fonte da publicação.
 2. Envie as alterações para a branch `main`.
 3. Acompanhe a compilação e a publicação na aba **Actions**.
-4. Acesse [jeffersonkevendev.github.io/gestor-financeiro/](https://jeffersonkevendev.github.io/gestor-financeiro/).
+4. Acesse [jeffersonkevendev.github.io/meu-caixa/](https://jeffersonkevendev.github.io/meu-caixa/).
 
-O `base` de `vite.config.js` está configurado como `/gestor-financeiro/`. Se mudar o nome do repositório, ajuste esse caminho.
+O `base` de `vite.config.js` está configurado como `/meu-caixa/`. Se mudar o nome do repositório, ajuste esse caminho.
 
 Esse workflow publica no **GitHub Pages**. Atualizar este repositório não atualiza automaticamente um endereço do Firebase Hosting.
 
