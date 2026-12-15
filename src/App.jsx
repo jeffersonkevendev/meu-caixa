@@ -386,8 +386,8 @@ function TelaLogin({ erroInicial }) {
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .fonte-display { font-family: 'Inter', ui-sans-serif, system-ui; font-weight: 700; letter-spacing: -0.025em; }
       `}</style>
-        <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-400/25 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute top-1/3 -right-40 h-[28rem] w-[28rem] rounded-full bg-sky-500/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute top-0 left-0 h-96 w-96 rounded-full bg-emerald-400/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute top-1/3 right-0 h-[28rem] w-[28rem] rounded-full bg-sky-500/25 blur-3xl" aria-hidden="true" />
         <div className="relative" id="inicio">
           <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
             <a href="#inicio" className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/25 backdrop-blur"><Wallet size={24} color="#a7f3d0" strokeWidth={2} /></span><span className="fonte-display text-xl font-bold tracking-tight">Meu Caixa</span></a>
