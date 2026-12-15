@@ -380,39 +380,84 @@ function TelaLogin({ erroInicial }) {
     }
   };
 
-  return (
-    <div className="min-h-screen w-full flex flex-col justify-center" style={{ background: COR.papel, fontFamily: "'Inter', ui-sans-serif, system-ui" }}>
+    return (
+      <div className="min-h-screen w-full overflow-x-hidden text-white" style={{ background: 'linear-gradient(135deg, #022c22 0%, #065f46 34%, #0f766e 58%, #0b2a4a 100%)', fontFamily: "'Inter', ui-sans-serif, system-ui" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .fonte-display { font-family: 'Inter', ui-sans-serif, system-ui; font-weight: 700; letter-spacing: -0.025em; }
       `}</style>
-      <div className="relative pt-14 pb-6 px-6 text-center" style={{ background: COR.papel }}>
-        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-5 mx-auto" style={{ border: `2px solid ${COR.ouro}` }}>
-          <Wallet size={32} color={COR.ouro} strokeWidth={2} />
-        </div>
-        <h1 className="fonte-display text-3xl font-bold mb-3" style={{ color: COR.tinta }}>Meu Caixa</h1>
-        <p className="text-sm mx-auto" style={{ color: COR.tintaSuave, maxWidth: 300 }}>
-          Suas finanças, mais simples. Organize suas despesas e cartões em um só lugar.
-        </p>
-      </div>
-      <div className="w-full px-6 pb-10 pt-6 flex flex-col gap-4 max-w-sm mx-auto">
-        <button onClick={entrarComGoogle} disabled={carregando} className="w-full h-12 flex items-center justify-center gap-3 rounded-2xl font-semibold text-sm disabled:opacity-60" style={{ background: "white", color: COR.tinta, border: `1px solid ${COR.linha}` }}>
+        <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-400/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute top-1/3 -right-40 h-[28rem] w-[28rem] rounded-full bg-sky-500/25 blur-3xl" aria-hidden="true" />
+        <div className="relative" id="inicio">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
+            <a href="#inicio" className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/25 backdrop-blur"><Wallet size={24} color="#a7f3d0" strokeWidth={2} /></span><span className="fonte-display text-xl font-bold tracking-tight">Meu Caixa</span></a>
+            <nav className="hidden items-center gap-8 text-sm font-medium text-emerald-50/90 md:flex"><a href="#recursos" className="transition hover:text-white">Recursos</a><a href="#como-funciona" className="transition hover:text-white">Como funciona</a></nav>
+            <button onClick={entrarComGoogle} disabled={carregando} className="min-h-11 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-emerald-900 shadow-lg shadow-emerald-950/25 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-300/60 disabled:opacity-60">{carregando ? 'Conectando...' : 'Entrar'}</button>
+          </header>
+          <main>
+            <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-2 lg:pt-14 lg:pb-24">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-emerald-100 ring-1 ring-white/20 backdrop-blur"><Wallet size={14} color="#a7f3d0" /> CONTROLE FINANCEIRO PESSOAL</span>
+                <h1 className="fonte-display mt-6 text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">Suas finanças, <span className="text-emerald-300">mais simples.</span></h1>
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-emerald-50/90 sm:text-lg">Organize receitas, despesas, cartões e compras parceladas em um só lugar — sem planilhas confusas e com tudo sincronizado na sua conta Google.</p>
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <button onClick={entrarComGoogle} disabled={carregando} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 px-7 py-3.5 font-bold text-emerald-950 shadow-xl shadow-emerald-950/30 transition hover:from-emerald-300 hover:to-teal-400 focus:outline-none focus:ring-4 focus:ring-emerald-300/60 disabled:opacity-60">{carregando ? 'Conectando...' : 'Começar grátis'}<ArrowRight size={18} /></button>
+                  <a href="#recursos" className="inline-flex min-h-12 items-center rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/35 backdrop-blur transition hover:bg-white/10 focus:outline-none focus:ring-4 focus:ring-emerald-300/50">Ver recursos</a>
+                </div>
+                <ul className="mt-9 flex flex-wrap gap-2.5 text-sm text-emerald-50/95">
+                  {['Sem planilhas confusas', 'Sincronizado na sua conta', 'Grátis para começar'].map((item) => (<li key={item} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 ring-1 ring-white/15 backdrop-blur"><CheckCircle2 size={16} color="#6ee7b7" />{item}</li>))}
+                </ul>
+              </div>
+              <div id="entrar" className="w-full max-w-md justify-self-center rounded-[2rem] bg-white p-7 text-slate-900 shadow-2xl shadow-emerald-950/40 sm:p-9 lg:justify-self-end">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100"><Wallet size={30} color="#047857" strokeWidth={2} /></div>
+                <h2 className="fonte-display mt-5 text-2xl font-bold tracking-tight">Acesse sua conta</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">Entre com sua conta Google para acessar ou criar sua conta em segundos, sem senha para decorar.</p>
+                {erro && (<p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm leading-relaxed font-medium text-red-700 ring-1 ring-red-200">{erro}</p>)}
+                <button onClick={entrarComGoogle} disabled={carregando} className="mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 hover:shadow focus:outline-none focus:ring-4 focus:ring-emerald-500/30 disabled:opacity-60">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
                 <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z" />
                 <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
                 <path fill="#4CAF50" d="M24 44c5.2 0 10.1-2 13.7-5.2l-6.3-5.3C29.3 35.4 26.8 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z" />
                 <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.5l6.3 5.3C41.6 35.4 44 30.2 44 24c0-1.3-.1-2.7-.4-3.5z" />
               </svg>
-              {carregando ? "Conectando..." : "Entrar com Google"}
-            </button>
-        {erro && <p role="alert" className="text-sm text-center" style={{ color: COR.vermelho }}>{erro}</p>}
-        <div className="flex items-center justify-center gap-2 mt-2">
-          <ShieldCheck size={15} color={COR.tintaSuave} />
-          <p className="text-xs text-center" style={{ color: COR.tintaSuave }}>Seus dados ficam salvos na sua conta.</p>
+                  {carregando ? 'Conectando...' : 'Entrar com Google'}
+                </button>
+                <p className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-slate-600"><ShieldCheck size={18} color="#047857" className="mt-0.5 shrink-0" />Seus dados ficam salvos na sua conta.</p>
+              </div>
+            </section>
+            <section id="recursos" className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+              <p className="text-sm font-bold tracking-widest text-emerald-300">RECURSOS</p>
+              <h2 className="fonte-display mt-3 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Tudo o que você precisa para cuidar do seu dinheiro</h2>
+              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {[[ArrowUpCircle, 'Receitas e despesas', 'Acompanhe entradas, gastos, vencimentos e o orçamento do mês em um só lugar.'], [CreditCard, 'Cartões e faturas', 'Cadastre cartões, veja as faturas e organize compras à vista ou parceladas.'], [Users, 'Divisão entre pessoas', 'Divida compras com outras pessoas e saiba exatamente quanto cabe a cada um.'], [BarChart3, 'Gráficos e relatórios', 'Veja a evolução das despesas e dos cartões e gere imagens dos relatórios.'], [Smartphone, 'Compra por voz', 'Registre compras à vista falando, em navegadores compatíveis com microfone.'], [ShieldCheck, 'Sincronizado e seguro', 'Seus dados ficam salvos na sua conta Google e acessíveis de qualquer aparelho.']].map(([Icone, titulo, texto]) => (
+                  <article key={titulo} className="rounded-3xl bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/20 ring-1 ring-emerald-300/30"><Icone size={24} color="#a7f3d0" /></span>
+                    <h3 className="mt-5 text-lg font-bold">{titulo}</h3><p className="mt-2 text-sm leading-relaxed text-emerald-50/85">{texto}</p>
+                  </article>))}
+              </div>
+            </section>
+            <section id="como-funciona" className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8 lg:pb-24">
+              <div className="rounded-[2rem] bg-white/10 p-7 ring-1 ring-white/15 backdrop-blur sm:p-10">
+                <h2 className="fonte-display text-3xl font-bold tracking-tight">Como funciona</h2>
+                <div className="mt-8 grid gap-8 md:grid-cols-3">
+                  {[['1', 'Entre com Google', 'Acesse ou crie sua conta em segundos, sem formulário e sem senha nova.'], ['2', 'Lance suas movimentações', 'Registre receitas, despesas, cartões e compras parceladas do dia a dia.'], ['3', 'Acompanhe e decida', 'Veja faturas, vencimentos e gráficos para saber para onde vai seu dinheiro.']].map(([numero, titulo, texto]) => (<div key={numero}><span className="fonte-display flex h-11 w-11 items-center justify-center rounded-full bg-emerald-400 text-lg font-bold text-emerald-950">{numero}</span><h3 className="mt-4 font-bold">{titulo}</h3><p className="mt-1.5 text-sm leading-relaxed text-emerald-50/85">{texto}</p></div>))}
+                </div>
+                <div className="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-white/15 pt-8">
+                  <p className="fonte-display text-2xl font-bold tracking-tight">Pronto para organizar seu dinheiro?</p>
+                  <button onClick={entrarComGoogle} disabled={carregando} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-7 py-3.5 font-bold text-emerald-900 shadow-xl shadow-emerald-950/25 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-300/60 disabled:opacity-60">{carregando ? 'Conectando...' : 'Começar grátis'}<ArrowRight size={18} /></button>
+                </div>
+              </div>
+            </section>
+          </main>
+          <footer className="border-t border-white/15">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-7 text-sm text-emerald-50/85 sm:px-8">
+              <span className="flex items-center gap-2 font-semibold text-white"><Wallet size={18} color="#a7f3d0" />Meu Caixa</span>
+              <span>Desenvolvido por Jefferson Keven · <a href="https://github.com/jeffersonkevendev" target="_blank" rel="noreferrer" className="font-semibold text-emerald-200 underline-offset-4 transition hover:text-white hover:underline">@jeffersonkevendev</a></span>
+            </div>
+          </footer>
         </div>
       </div>
-    </div>
-  );
+    );
 }
 
 function CarrosselMeses({ meses, mesSelecionado, onSelecionar, corAtiva }) {
