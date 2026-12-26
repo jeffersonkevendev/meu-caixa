@@ -2067,6 +2067,7 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
   const sinal = negativo ? -1 : 1;
   const nomes = [nome.trim() || "Quem comprou", ...lista];
   const piso = Math.floor(centavos / nomes.length), resto = centavos % nomes.length;
+  const Caixa = enxuta ? "div" : Campo;
   return (
     <>
       {!enxuta && <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
@@ -2074,7 +2075,7 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
         Dividir com outras pessoas
       </label>}
       {ativa && <>
-        <Campo label="Dividir com">
+        <Caixa {...(enxuta ? {} : { label: "Dividir com" })}>
           {lista.length > 0 && <div className="flex flex-wrap gap-2 mb-2">
             {lista.map((p, i) => (
               <span key={p + i} className="inline-flex items-center gap-1 rounded-full text-sm" style={{ background: COR.papelEscuro, color: COR.tinta, padding: "4px 6px 4px 12px" }}>
@@ -2084,13 +2085,13 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
             ))}
           </div>}
           <div className="flex items-center gap-2">
-            <input className={inputBase} style={{ borderColor: COR.linha }} placeholder={lista.length ? "Adicionar mais alguém" : "Ex: Filipe"} value={digitado}
+            <input aria-label="Dividir com" className={inputBase} style={{ borderColor: COR.linha }} placeholder={lista.length ? "Adicionar mais alguém" : "Ex: Filipe"} value={digitado}
               onChange={(e) => { const v = e.target.value; if (v.includes(",")) adicionar(v); else setDigitado(v); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionar(); } }}
               onBlur={() => { if (digitado.trim()) adicionar(); }} />
             <button type="button" aria-label="Adicionar pessoa" onClick={() => adicionar()} className="rounded-full p-2 shrink-0" style={{ background: cor, color: "#fff" }}><Plus size={18} /></button>
           </div>
-        </Campo>
+        </Caixa>
         {!enxuta && <p className="text-xs" style={{ color: COR.tintaSuave }}>Informe o valor total da compra ou da parcela. A divisão será feita em partes iguais entre todas as pessoas.</p>}
         {centavos >= nomes.length && lista.length > 0 && <div className="rounded-xl p-3 text-sm flex flex-col gap-1" style={{ background: COR.papelEscuro }}>
           {nomes.map((n, i) => <span key={n + i}>{n}: <strong>{fmt(sinal * (piso + (i < resto ? 1 : 0)) / 100)}</strong></span>)}
@@ -2124,6 +2125,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const [erroExclusao, setErroExclusao] = useState("");
   const [buscaCompra, setBuscaCompra] = useState("");
   const [mostrarResumoPessoas, setMostrarResumoPessoas] = useState(false);
+  const [pessoaSelecionada, setPessoaSelecionada] = useState("");
   const [ferramenta, setFerramenta] = useState(null);
 
   const pessoaFiltro = "todos";
@@ -2141,9 +2143,9 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const meses = useMemo(() => preencherIntervaloMeses(Object.keys(comprasPorMes)), [comprasPorMes]);
   const linhasMesTodas = comprasPorMes[mesSelecionado] || [];
   const termoBusca = normalizarBusca(buscaCompra);
-  const linhasMes = termoBusca
-    ? linhasMesTodas.filter((c) => normalizarBusca(`${c.compra} ${c.nome}`).includes(termoBusca))
-    : linhasMesTodas;
+  const filtroPessoa = linhasMesTodas.some((c) => c.nome === pessoaSelecionada) ? pessoaSelecionada : "";
+  const linhasMes = linhasMesTodas.filter((c) => (!filtroPessoa || c.nome === filtroPessoa) && (!termoBusca || normalizarBusca(`${c.compra} ${c.nome}`).includes(termoBusca)));
+  const resumoSelecionado = filtroPessoa ? agruparResumoPessoas(cartao.compras, mesSelecionado, primeiroNomeUsuario, cartao.recebimentosPorPessoa).find((p) => normalizarBusca(p.nome) === normalizarBusca(filtroPessoa)) : null;
   const comprasExibidas = agruparComprasParaExibicao(linhasMes);
   const totalMes = linhasMesTodas.reduce((s, c) => s + c.valor, 0);
 
@@ -2270,12 +2272,19 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
 
       {linhasMesTodas.length > 0 && <div className="flex gap-3 overflow-x-auto shrink-0 oculta-impressao" style={{ scrollbarWidth: "none" }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
         {Object.entries(linhasMesTodas.reduce((grupos, c) => ({ ...grupos, [c.nome]: (grupos[c.nome] || 0) + c.valor }), {})).map(([nome, valor]) => (
-          <button key={nome} type="button" onClick={() => setMostrarResumoPessoas(true)} className="rounded-2xl p-3 text-left shrink-0 w-36" style={{ background: "#F3F4F6" }}>
-            <span className="block text-xs break-words" style={{ color: "#4B5563" }}>{nome}</span>
-            <span className="fonte-mono block text-lg" style={{ color: COR.tinta }}>{fmt(valor)}</span>
+          <button key={nome} type="button" aria-pressed={nome === filtroPessoa} onClick={() => setPessoaSelecionada(nome === filtroPessoa ? "" : nome)} className="rounded-2xl p-3 text-left shrink-0 w-36" style={{ background: nome === filtroPessoa ? "#000" : "#F3F4F6" }}>
+            <span className="block text-xs break-words" style={{ color: nome === filtroPessoa ? "#D1D5DB" : "#4B5563" }}>{nome}</span>
+            <span className="fonte-mono block text-lg" style={{ color: nome === filtroPessoa ? "#FFF" : COR.tinta }}>{fmt(valor)}</span>
           </button>
         ))}
       </div>}
+
+      {resumoSelecionado && resumoSelecionado.total > 0 && !resumoSelecionado.suaParte && (
+        <button type="button" onClick={() => onAtualizarRecebimentos(resumoSelecionado.chave, { recebido: !resumoSelecionado.recebido, totalCentavos: resumoSelecionado.totalCentavos, atualizadoEm: new Date().toISOString() })}
+          className="self-center min-h-[44px] rounded-full px-5 text-sm font-semibold oculta-impressao" style={{ background: resumoSelecionado.recebido ? "#F3F4F6" : "#000", color: resumoSelecionado.recebido ? "#000" : "#FFF" }}>
+          {resumoSelecionado.recebido ? "✓ Recebido · desfazer" : "Marcar recebido"}
+        </button>
+      )}
 
       {mostrarResumoPessoas && <ResumoPessoas cartao={cartao} mes={mesSelecionado} primeiroNomeUsuario={primeiroNomeUsuario} ocultarValores={ocultarValores} onFechar={() => setMostrarResumoPessoas(false)} onAtualizarRecebimentos={onAtualizarRecebimentos} onVerCompras={(nome) => { setBuscaCompra(nome); setMostrarResumoPessoas(false); }} />}
       {ferramenta === "adicionar" && (
