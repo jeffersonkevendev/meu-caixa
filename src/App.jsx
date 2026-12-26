@@ -2287,24 +2287,25 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const [ferramenta, setFerramenta] = useState(null);
 
   const pessoaFiltro = "todos";
-  const comprasFiltradas = useMemo(() => {
-    const termo = normalizarBusca(buscaCompra);
-    return compras.filter((c) => !termo || normalizarBusca(`${c.compra} ${c.nome}`).includes(termo));
-  }, [compras, buscaCompra]);
-
+  // O agrupamento mensal e o total da fatura usam sempre todas as compras.
+  // A busca afeta somente a lista exibida, nunca o valor da fatura.
   const comprasPorMes = useMemo(() => {
     const grupos = {};
-    for (const c of comprasFiltradas) {
+    for (const c of compras) {
       const chave = chaveDoMes(c.data);
       (grupos[chave] ||= []).push(c);
     }
     return grupos;
-  }, [comprasFiltradas]);
+  }, [compras]);
 
   const meses = useMemo(() => preencherIntervaloMeses(Object.keys(comprasPorMes)), [comprasPorMes]);
-  const linhasMes = comprasPorMes[mesSelecionado] || [];
+  const linhasMesTodas = comprasPorMes[mesSelecionado] || [];
+  const termoBusca = normalizarBusca(buscaCompra);
+  const linhasMes = termoBusca
+    ? linhasMesTodas.filter((c) => normalizarBusca(`${c.compra} ${c.nome}`).includes(termoBusca))
+    : linhasMesTodas;
   const comprasExibidas = agruparComprasParaExibicao(linhasMes);
-  const totalMes = linhasMes.reduce((s, c) => s + c.valor, 0);
+  const totalMes = linhasMesTodas.reduce((s, c) => s + c.valor, 0);
 
   const adicionar = () => {
     setErroNovaCompra("");
@@ -2389,7 +2390,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   };
 
   const gerarRelatorioPdf = (formato = "imagem") => {
-    onGerarPdf({ nomeCartao, pessoaFiltro, mostrarPessoa: true, mesSelecionado, linhas: linhasMes, total: totalMes, cartao: { nome: nomeCartao, cor: corPrincipal, diaVencimento: diaVencimentoCartao(cartao) } }, formato);
+    onGerarPdf({ nomeCartao, pessoaFiltro, mostrarPessoa: true, mesSelecionado, linhas: linhasMes, total: linhasMes.reduce((s, c) => s + c.valor, 0), cartao: { nome: nomeCartao, cor: corPrincipal, diaVencimento: diaVencimentoCartao(cartao) } }, formato);
   };
 
   useEffect(() => {
@@ -2775,7 +2776,8 @@ function ResumoPessoas({ cartao, mes, primeiroNomeUsuario, ocultarValores, onFec
   }, []);
   const pessoas = agruparResumoPessoas(cartao.compras, mes, primeiroNomeUsuario, cartao.recebimentosPorPessoa);
   const total = pessoas.reduce((s, p) => s + p.totalCentavos, 0) / 100;
-  const valoresAReceber = pessoas.filter((p) => p.totalCentavos > 0);
+  // A parte do titular do cartão não é dinheiro a receber de terceiros.
+  const valoresAReceber = pessoas.filter((p) => !p.suaParte && p.totalCentavos > 0);
   const recebido = valoresAReceber.filter((p) => p.recebido).reduce((s, p) => s + p.totalCentavos, 0) / 100;
   const pendente = valoresAReceber.filter((p) => !p.recebido).reduce((s, p) => s + p.totalCentavos, 0) / 100;
   const valor = (v) => ocultarValores ? "R$ ••••" : fmt(v);
@@ -2793,12 +2795,12 @@ function ResumoPessoas({ cartao, mes, primeiroNomeUsuario, ocultarValores, onFec
         return <div key={p.id} className="rounded-2xl border p-3" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 2px 8px rgba(15,23,42,0.025)" }}>
           <div className="flex items-center gap-2">
             <span className="rounded-full flex items-center justify-center shrink-0 font-bold" style={{ width: 38, height: 38, background: avatar.fundo, color: avatar.cor, fontSize: 21 }}>{p.nome.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>
-            <div className="min-w-0 flex-1"><h3 className="text-sm font-bold break-words">{p.nome}</h3><span className="inline-flex items-center gap-1 rounded-full px-2 py-1 mt-1" style={{ fontSize: 10, background: p.total <= 0 ? COR.papelEscuro : p.recebido ? COR.verdeClaro : "#FEF0D6", color: p.total <= 0 ? COR.tintaSuave : p.recebido ? COR.verde : "#92400E" }}><Status size={12} />{p.total <= 0 ? "Sem valor a receber" : p.recebido ? "Recebido" : "Pendente"}</span></div>
+            <div className="min-w-0 flex-1"><h3 className="text-sm font-bold break-words">{p.nome}</h3><span className="inline-flex items-center gap-1 rounded-full px-2 py-1 mt-1" style={{ fontSize: 10, background: p.total <= 0 || p.suaParte ? COR.papelEscuro : p.recebido ? COR.verdeClaro : "#FEF0D6", color: p.total <= 0 || p.suaParte ? COR.tintaSuave : p.recebido ? COR.verde : "#92400E" }}><Status size={12} />{p.total <= 0 ? "Sem valor a receber" : p.suaParte ? "Sua parte" : p.recebido ? "Recebido" : "Pendente"}</span></div>
             <div className="text-right shrink-0"><p className="text-sm font-bold whitespace-nowrap">{valor(p.total)}</p><p className="mt-1" style={{ color: COR.tintaSuave, fontSize: 11 }}>{p.quantidade} {p.quantidade === 1 ? "compra" : "compras"}</p></div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-1 mt-3 pt-2 border-t" style={{ borderColor: COR.linha }}>
             <button type="button" onClick={() => onVerCompras(p.nome)} className="inline-flex items-center gap-1 text-xs font-semibold py-2" style={{ color: COR.ouro, minHeight: 40 }}><FileDown size={15} />Ver compras</button>
-            {p.total > 0 && <button type="button" onClick={() => onAtualizarRecebimentos(p.chave, { recebido: !p.recebido, totalCentavos: p.totalCentavos, atualizadoEm: new Date().toISOString() })} className="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 font-semibold" style={{ background: p.recebido ? "#EEF2F7" : COR.ouroClaro, color: COR.ouro, fontSize: 11, minHeight: 40 }}><CheckCircle2 size={14} />{p.recebido ? "Desfazer recebimento" : "Marcar recebido"}</button>}
+            {p.total > 0 && !p.suaParte && <button type="button" onClick={() => onAtualizarRecebimentos(p.chave, { recebido: !p.recebido, totalCentavos: p.totalCentavos, atualizadoEm: new Date().toISOString() })} className="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 font-semibold" style={{ background: p.recebido ? "#EEF2F7" : COR.ouroClaro, color: COR.ouro, fontSize: 11, minHeight: 40 }}><CheckCircle2 size={14} />{p.recebido ? "Desfazer recebimento" : "Marcar recebido"}</button>}
           </div>
         </div>;
       })}</div>
