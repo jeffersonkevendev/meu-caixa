@@ -730,7 +730,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
         input[type="checkbox"], input[type="radio"] { min-height: 0; }
         input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
         input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; }
-        input:not([type="checkbox"]):not([type="radio"]):not(.busca-compras):focus, select:focus { border-color: ${acento} !important; box-shadow: 0 0 0 2px ${acentoClaro}; }
+        input:not([type="checkbox"]):not([type="radio"]):not(.busca-compras):focus, select:focus, textarea:focus { border-color: #000000 !important; box-shadow: 0 0 0 2px rgba(0,0,0,0.12) !important; outline: none; }
         .relatorio-impressao { position: fixed; top: 0; left: -10000px; width: 420px; background: white; }
       `}</style>
 
@@ -2285,17 +2285,23 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
           { titulo: "O que foi comprado?", valido: !!nova.compra.trim(), conteudo: <input className={inputBase} autoFocus aria-label="Compra" placeholder="Ex: Supermercado, farmácia" value={nova.compra} onChange={(e) => setNova({ ...nova, compra: e.target.value })} /> },
           { titulo: "Qual é o valor?", valido: valorMascaradoParaNumero(nova.valor) > 0, conteudo: <input className={inputBase} autoFocus aria-label="Valor" inputMode="numeric" placeholder="0,00" value={nova.valor} onChange={(e) => setNova({ ...nova, valor: formatarValorDigitado(e.target.value) })} /> },
           { titulo: "De qual mês?", valido: !!mesCompra, conteudo: <input className={inputBase} autoFocus aria-label="Mês" type="month" value={mesCompra} onChange={(e) => setMesCompra(e.target.value)} /> },
-          { titulo: "Alguma opção?", valido: !parcelada || (Number.isInteger(Number(totalParcelas)) && Number(totalParcelas) >= 1 && Number(totalParcelas) <= 120), conteudo: <>
+          { titulo: "Alguma opção?", valido: true, conteudo: <>
             <div className="grid grid-cols-2 gap-3">
               <Balao ativo={valorNegativo} onClick={() => { setValorNegativo(!valorNegativo); setPagamentoAntecipado(false); }}>Estorno</Balao>
               <Balao ativo={pagamentoAntecipado} onClick={() => { setPagamentoAntecipado(!pagamentoAntecipado); setValorNegativo(false); }}>Pagamento antecipado</Balao>
               <Balao ativo={parcelada} onClick={() => { setParcelada(!parcelada); setParcelaAtual("1"); }}>Compra parcelada</Balao>
               <Balao ativo={dividir} onClick={() => setDividir(!dividir)}>Dividir conta</Balao>
             </div>
-            {parcelada && <Campo label="Quantidade de parcelas"><input type="number" min="1" className={inputBase} placeholder="Ex: 12" value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} /></Campo>}
-            {dividir && <OpcaoDividirCompra enxuta ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor="#000000" />}
             {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
           </> },
+          ...(parcelada ? [{ titulo: "Quantas parcelas?", valido: Number.isInteger(Number(totalParcelas)) && Number(totalParcelas) >= 1 && Number(totalParcelas) <= 120, conteudo: <>
+            <input type="number" min="1" max="120" autoFocus aria-label="Quantidade de parcelas" className={inputBase} placeholder="Ex: 12" value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} />
+            {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
+          </> }] : []),
+          ...(dividir ? [{ titulo: "Dividir com quem?", valido: true, conteudo: <>
+            <OpcaoDividirCompra enxuta ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor="#000000" />
+            {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
+          </> }] : []),
         ]} />
         </JanelaFerramentaCartao>
       )}
