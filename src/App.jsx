@@ -2145,7 +2145,6 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const termoBusca = normalizarBusca(buscaCompra);
   const filtroPessoa = linhasMesTodas.some((c) => c.nome === pessoaSelecionada) ? pessoaSelecionada : "";
   const linhasMes = linhasMesTodas.filter((c) => (!filtroPessoa || c.nome === filtroPessoa) && (!termoBusca || normalizarBusca(`${c.compra} ${c.nome}`).includes(termoBusca)));
-  const resumoSelecionado = filtroPessoa ? agruparResumoPessoas(cartao.compras, mesSelecionado, primeiroNomeUsuario, cartao.recebimentosPorPessoa).find((p) => normalizarBusca(p.nome) === normalizarBusca(filtroPessoa)) : null;
   const comprasExibidas = agruparComprasParaExibicao(linhasMes);
   const totalMes = linhasMesTodas.reduce((s, c) => s + c.valor, 0);
 
@@ -2279,12 +2278,6 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
         ))}
       </div>}
 
-      {resumoSelecionado && resumoSelecionado.total > 0 && !resumoSelecionado.suaParte && (
-        <button type="button" onClick={() => onAtualizarRecebimentos(resumoSelecionado.chave, { recebido: !resumoSelecionado.recebido, totalCentavos: resumoSelecionado.totalCentavos, atualizadoEm: new Date().toISOString() })}
-          className="self-center min-h-[44px] rounded-full px-5 text-sm font-semibold oculta-impressao" style={{ background: resumoSelecionado.recebido ? "#F3F4F6" : "#000", color: resumoSelecionado.recebido ? "#000" : "#FFF" }}>
-          {resumoSelecionado.recebido ? "✓ Recebido · desfazer" : "Marcar recebido"}
-        </button>
-      )}
 
       {mostrarResumoPessoas && <ResumoPessoas cartao={cartao} mes={mesSelecionado} primeiroNomeUsuario={primeiroNomeUsuario} ocultarValores={ocultarValores} onFechar={() => setMostrarResumoPessoas(false)} onAtualizarRecebimentos={onAtualizarRecebimentos} onVerCompras={(nome) => { setBuscaCompra(nome); setMostrarResumoPessoas(false); }} />}
       {ferramenta === "adicionar" && (
