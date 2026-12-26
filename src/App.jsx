@@ -832,7 +832,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                       </button>
                       <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={aberto} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: "#6B7280" }}><ChevronRight size={20} style={{ transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
                     </div>
-                    {aberto && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ background: corCard, color: "#FFFFFF" }}>
+                    {aberto && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ background: "#000000", color: "#FFFFFF" }}>
                       <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF" }}><Settings2 size={18} />Editar cartão</button>
                       <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { setCartaoParaExcluir(c); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF", background: "rgba(255,255,255,0.18)" }}><Trash2 size={18} />Excluir cartão</button>
                     </div>}
@@ -1776,56 +1776,16 @@ function DespesasTab({ ferramentasRef, onGerarRelatorio, atalho, despesas, onReg
       <div className="flex gap-2" aria-label="Filtrar despesas">{["Todas", "Pendentes", "Pagas"].map((f) => <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)} className="flex-1 h-11 rounded-full text-sm font-semibold" style={{ background: filtro === f ? COR.ouro : COR.papelEscuro, color: filtro === f ? "white" : COR.tintaSuave }}>{f}</button>)}</div>
       {mostrarForm && (
         <JanelaFerramentaCartao titulo="Adicionar despesa" onFechar={() => setMostrarForm(false)}>
-        <div className="flex flex-col gap-3">
-          <Campo label="Descrição">
-            <input
-              className={inputBase}
-              style={{ borderColor: COR.linha }}
-              autoFocus
-              placeholder="Ex: Aluguel, luz, internet..."
-              value={nova.descricao}
-              onChange={(e) => setNova({ ...nova, descricao: e.target.value })}
-            />
-          </Campo>
-          <Campo label="Categoria">
-            <select className={inputBase} style={{ borderColor: COR.linha }} value={nova.categoria} onChange={(e) => setNova({ ...nova, categoria: e.target.value })}>
-              {CATEGORIAS.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
-            </select>
-          </Campo>
-          <Campo label="Valor (R$)">
-            <input
-              className={inputBase}
-              style={{ borderColor: COR.linha }}
-              type="text" inputMode="numeric" placeholder="0,00"
-              value={nova.valor}
-              onChange={(e) => setNova({ ...nova, valor: formatarValorDigitado(e.target.value) })}
-            />
-          </Campo>
-          <Campo label="Vencimento">
-            <input
-              className={inputBase}
-              style={{ borderColor: COR.linha }}
-              type="date"
-              value={nova.vencimento}
-              onChange={(e) => setNova({ ...nova, vencimento: e.target.value })}
-            />
-          </Campo>
-          <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}><input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} style={{ accentColor: COR.ouro, minHeight: 16 }} />Repetir mensalmente</label>
-          {recorrente && <><Campo label="Quantidade de meses"><input type="number" min="1" max="120" step="1" value={quantidadeMeses} onChange={(e) => setQuantidadeMeses(e.target.value)} className={inputBase} style={{ borderColor: COR.linha }} /></Campo><p className="text-xs" style={{ color: COR.tintaSuave }}>Inclui o mês inicial. Será criada uma despesa por mês, com o mesmo valor e dia de vencimento.</p></>}
-          {erroRecorrencia && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroRecorrencia}</p>}
-          <div className="flex gap-2 justify-end mt-1">
-            <button onClick={() => setMostrarForm(false)} className="px-3 py-1.5 text-sm rounded-2xl" style={{ color: COR.tintaSuave }}>
-              Cancelar
-            </button>
-            <button
-              onClick={adicionar}
-              className="px-3 py-1.5 text-sm font-semibold rounded-2xl text-white"
-              style={{ background: COR.ouro }}
-            >
-              Salvar
-            </button>
-          </div>
-        </div>
+        <FormularioPassos onSalvar={adicionar} passos={[
+          { titulo: "Qual é a despesa?", valido: !!nova.descricao.trim(), conteudo: <input className={inputBase} autoFocus aria-label="Descrição" placeholder="Ex: Aluguel, luz, internet" value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value, categoria: CATEGORIAS.find((cat) => normalizarBusca(e.target.value).includes(normalizarBusca(cat))) || "Outros" })} /> },
+          { titulo: "Qual é o valor?", valido: valorMascaradoParaNumero(nova.valor) > 0, conteudo: <input className={inputBase} autoFocus aria-label="Valor" inputMode="numeric" placeholder="0,00" value={nova.valor} onChange={(e) => setNova({ ...nova, valor: formatarValorDigitado(e.target.value) })} /> },
+          { titulo: "Quando vence?", valido: !!nova.vencimento, conteudo: <input className={inputBase} autoFocus aria-label="Vencimento" type="date" value={nova.vencimento} onChange={(e) => setNova({ ...nova, vencimento: e.target.value })} /> },
+          { titulo: "Repetir mensalmente?", valido: !recorrente || Number(quantidadeMeses) >= 1, conteudo: <>
+            <div className="grid grid-cols-2 gap-3"><Balao ativo={recorrente} onClick={() => { setRecorrente(true); setQuantidadeMeses("12"); }}>Sim</Balao><Balao ativo={!recorrente} onClick={() => setRecorrente(false)}>Não</Balao></div>
+            {recorrente && <Campo label="Por quantos meses?"><input type="number" min="1" max="120" className={inputBase} value={quantidadeMeses} onChange={(e) => setQuantidadeMeses(e.target.value)} /></Campo>}
+            {erroRecorrencia && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroRecorrencia}</p>}
+          </> },
+        ]} />
         </JanelaFerramentaCartao>
       )}
 
@@ -2305,99 +2265,26 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
 
       {mostrarResumoPessoas && <ResumoPessoas cartao={cartao} mes={mesSelecionado} primeiroNomeUsuario={primeiroNomeUsuario} ocultarValores={ocultarValores} onFechar={() => setMostrarResumoPessoas(false)} onAtualizarRecebimentos={onAtualizarRecebimentos} onVerCompras={(nome) => { setBuscaCompra(nome); setMostrarResumoPessoas(false); }} />}
       {ferramenta === "adicionar" && (
-        <JanelaFerramentaCartao titulo="Adicionar compra" onFechar={() => { setMostrarForm(false); setFerramenta(null); }}><div className="rounded-2xl p-4 flex flex-col gap-3 oculta-impressao" style={{ background: COR.cartao, border: `1px solid ${COR.linha}` }}>
-          <Campo label="Nome de quem comprou">
-            <input
-              className={inputBase} style={{ borderColor: COR.linha }}
-              placeholder={pessoasAutomaticas[0] ? `Ex: ${pessoasAutomaticas[0]}` : "Nome de quem comprou"}
-              value={nova.nome}
-              onChange={(e) => setNova({ ...nova, nome: e.target.value })}
-            />
-          </Campo>
-          <Campo label="Compra">
-            <input
-              className={inputBase} style={{ borderColor: COR.linha }}
-              placeholder="Ex: Supermercado, farmácia..."
-              value={nova.compra}
-              onChange={(e) => setNova({ ...nova, compra: e.target.value })}
-            />
-          </Campo>
-          <CampoClassificacao value={nova.grupoOrcamento} onChange={(grupo) => setNova({ ...nova, grupoOrcamento: grupo })} />
-          <Campo label={parcelada ? "Mês da 1ª parcela lançada" : "Mês da compra"}>
-            <input
-              className={inputBase} style={{ borderColor: COR.linha }}
-              type="month"
-              value={mesCompra}
-              onChange={(e) => setMesCompra(e.target.value)}
-            />
-          </Campo>
-          <Campo label={parcelada ? "Valor da parcela (R$)" : "Valor (R$)"}>
-            <input
-              className={inputBase} style={{ borderColor: COR.linha }}
-              type="text" inputMode="numeric" placeholder="0,00"
-              value={nova.valor}
-              onChange={(e) => setNova({ ...nova, valor: formatarValorDigitado(e.target.value) })}
-            />
-          </Campo>
-
-          <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
-            <input
-              type="checkbox"
-              checked={valorNegativo}
-              onChange={(e) => { setValorNegativo(e.target.checked); if (e.target.checked) setPagamentoAntecipado(false); }}
-              className="w-4 h-4"
-              style={{ accentColor: corPrincipal }}
-            />
-            Estorno
-          </label>
-          <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}><input type="checkbox" checked={pagamentoAntecipado} onChange={(e) => { setPagamentoAntecipado(e.target.checked); if (e.target.checked) setValorNegativo(false); }} className="w-4 h-4" style={{ accentColor: corPrincipal }} />Pagamento antecipado</label>
-
-          <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
-            <input
-              type="checkbox"
-              checked={parcelada}
-              onChange={(e) => setParcelada(e.target.checked)}
-              className="w-4 h-4"
-              style={{ accentColor: corPrincipal }}
-            />
-            Compra parcelada
-          </label>
-
-          {parcelada && (
-            <>
-              <Campo label="Em qual parcela ela está agora">
-                <input
-                  className={inputBase} style={{ borderColor: COR.linha }}
-                  type="number" min="1" placeholder="Ex: 7"
-                  value={parcelaAtual}
-                  onChange={(e) => setParcelaAtual(e.target.value)}
-                />
-              </Campo>
-              <Campo label="Total de parcelas">
-                <input
-                  className={inputBase} style={{ borderColor: COR.linha }}
-                  type="number" min="1" placeholder="Ex: 12"
-                  value={totalParcelas}
-                  onChange={(e) => setTotalParcelas(e.target.value)}
-                />
-              </Campo>
-              <p className="text-xs -mt-1" style={{ color: COR.tintaSuave }}>
-                Vamos lançar essa compra a partir deste mês até a parcela {totalParcelas || "final"}, uma por mês, automaticamente.
-              </p>
-            </>
-          )}
-
-          <OpcaoDividirCompra ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor={corPrincipal} />
-          {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
-          <div className="flex gap-2 justify-end mt-1">
-            <button onClick={() => { setMostrarForm(false); setFerramenta(null); }} className="px-3 py-1.5 text-sm rounded-2xl" style={{ color: COR.tintaSuave }}>
-              Cancelar
-            </button>
-            <button onClick={adicionar} className="px-3 py-1.5 text-sm font-semibold rounded-2xl text-white" style={{ background: corPrincipal }}>
-              Salvar
-            </button>
-          </div>
-        </div></JanelaFerramentaCartao>
+        <JanelaFerramentaCartao titulo="Adicionar compra" onFechar={() => { setMostrarForm(false); setFerramenta(null); }}>
+        <FormularioPassos onSalvar={adicionar} passos={[
+          { titulo: "Quem comprou?", valido: !!nova.nome.trim(), conteudo: <input className={inputBase} autoFocus aria-label="Nome de quem comprou" placeholder={pessoasAutomaticas[0] ? `Ex: ${pessoasAutomaticas[0]}` : "Nome"} value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /> },
+          { titulo: "O que foi comprado?", valido: !!nova.compra.trim(), conteudo: <input className={inputBase} autoFocus aria-label="Compra" placeholder="Ex: Supermercado, farmácia" value={nova.compra} onChange={(e) => setNova({ ...nova, compra: e.target.value })} /> },
+          { titulo: "Qual é o valor?", valido: valorMascaradoParaNumero(nova.valor) > 0, conteudo: <input className={inputBase} autoFocus aria-label="Valor" inputMode="numeric" placeholder="0,00" value={nova.valor} onChange={(e) => setNova({ ...nova, valor: formatarValorDigitado(e.target.value) })} /> },
+          { titulo: "De qual mês?", valido: !!mesCompra, conteudo: <input className={inputBase} autoFocus aria-label="Mês" type="month" value={mesCompra} onChange={(e) => setMesCompra(e.target.value)} /> },
+          { titulo: "Alguma opção?", valido: !parcelada || (Number.isInteger(Number(totalParcelas)) && Number(totalParcelas) >= 1 && Number(totalParcelas) <= 120), conteudo: <>
+            <div className="grid grid-cols-2 gap-3">
+              <Balao ativo={valorNegativo} onClick={() => { setValorNegativo(!valorNegativo); setPagamentoAntecipado(false); }}>Estorno</Balao>
+              <Balao ativo={pagamentoAntecipado} onClick={() => { setPagamentoAntecipado(!pagamentoAntecipado); setValorNegativo(false); }}>Pagamento antecipado</Balao>
+              <Balao ativo={parcelada} onClick={() => { setParcelada(!parcelada); setParcelaAtual("1"); }}>Compra parcelada</Balao>
+              <Balao ativo={dividir} onClick={() => setDividir(!dividir)}>Dividir conta</Balao>
+            </div>
+            {parcelada && <Campo label="Quantidade de parcelas"><input type="number" min="1" className={inputBase} placeholder="Ex: 12" value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} /></Campo>}
+            {parcelada && <p className="text-xs" style={{ color: COR.tintaSuave }}>O valor informado é o de cada parcela.</p>}
+            {dividir && <OpcaoDividirCompra ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor="#000000" />}
+            {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
+          </> },
+        ]} />
+        </JanelaFerramentaCartao>
       )}
 
       {erroExclusao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroExclusao}</p>}
@@ -2669,6 +2556,27 @@ function MarcaNubankFatura() { return <div className="text-white mb-3" aria-labe
           <path d="M43.9757 14.1248C44.0305 13.0547 43.9757 11.9596 43.9757 10.8845V0.558594H38.1645V10.0195C38.1645 12.9697 38.1844 15.585 38.1645 16.12C38.0549 18.6702 37.3571 20.3454 36.0464 21.7055C36.1411 21.7055 36.2507 21.7155 36.3454 21.7155C39.1762 21.7155 41.8326 20.0954 43.1234 17.5951C43.7065 16.49 43.9109 15.3199 43.9757 14.1198V14.1248Z" fill="currentColor" />
           <path d="M30.6536 24.0007C32.8265 24.0007 34.6805 23.1556 36.066 21.7055C31.74 21.7055 28.9291 18.7652 28.7796 14.0898C28.7497 13.0197 28.7248 10.3595 28.7248 7.2692V0.558594L22.9137 0.568595V9.63942C22.9137 12.3847 22.8937 14.7549 23.0881 16.395C23.6264 20.9554 26.4372 24.0007 30.6536 24.0007Z" fill="currentColor" />
         </svg><span className="block text-xs mt-1">Nubank</span></div>; }
+
+function Balao({ ativo, onClick, children }) {
+  return <button type="button" aria-pressed={ativo} onClick={onClick} className="min-h-[48px] rounded-full px-3 text-sm font-semibold" style={{ border: `1px solid ${ativo ? "#000" : "#E5E7EB"}`, background: ativo ? "#000" : "#FFF", color: ativo ? "#FFF" : "#000" }}>{children}</button>;
+}
+
+function FormularioPassos({ passos, onSalvar }) {
+  const [i, setI] = useState(0);
+  const passo = passos[i];
+  const ultimo = i === passos.length - 1;
+  return (
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (!passo.valido) return; if (ultimo) onSalvar(); else setI(i + 1); }}>
+      <div className="flex gap-1.5" aria-label={`Passo ${i + 1} de ${passos.length}`}>{passos.map((p, n) => <span key={p.titulo} className="w-5 h-1 rounded-full" style={{ background: n <= i ? "#000" : "#E5E7EB" }} />)}</div>
+      <h3 className="text-xl font-semibold">{passo.titulo}</h3>
+      <div key={i} className="flex flex-col gap-3">{passo.conteudo}</div>
+      <div className="flex gap-2 mt-2">
+        {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="px-4 text-base" style={{ color: "#6B7280" }}>Voltar</button>}
+        <button type="submit" disabled={!passo.valido} className="flex-1 text-base font-semibold text-white disabled:opacity-40">{ultimo ? "Salvar" : "Próximo"}</button>
+      </div>
+    </form>
+  );
+}
 
 function JanelaFerramentaCartao({ titulo, onFechar, flutuante = false, children }) {
   useEffect(() => {
