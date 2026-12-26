@@ -330,20 +330,18 @@ function TelaErroNuvem({ mensagem, temPendencias, salvando, tentarNovamente, onE
 // -------- tela de carregamento --------
 function TelaCarregando() {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center" style={{ background: COR.tinta }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap');
-        .fonte-display { font-family: 'Inter', ui-sans-serif, system-ui; font-weight: 700; letter-spacing: -0.025em; }
-      `}</style>
-      <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ border: `2px solid ${COR.ouro}` }}>
-        <Wallet size={26} color={COR.ouro} strokeWidth={2} />
-      </div>
-      <h1 className="fonte-display text-xl mb-5" style={{ color: "white" }}>Meu Caixa</h1>
-      <div
-        className="w-7 h-7 rounded-full animate-spin"
-        style={{ border: "3px solid rgba(255,255,255,0.15)", borderTopColor: COR.ouro }}
-      />
-      <p className="text-xs mt-4" style={{ color: "rgba(255,255,255,0.6)" }}>Carregando...</p>
+    <div role="status" aria-label="Carregando" className="min-h-screen w-full flex flex-col items-center justify-center gap-5" style={{ background: "#FFFFFF" }}>
+      <svg width="240" height="200" viewBox="0 0 240 200" aria-hidden="true" stroke="#000" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+        <circle cx="120" cy="102" r="92" fill="#F3F4F6" stroke="none" />
+        <g transform="rotate(-10 108 70)"><rect x="62" y="38" width="96" height="62" rx="10" fill="#820AD1" /><path d="M74 56h20" stroke="#fff" /></g>
+        <rect x="52" y="76" width="136" height="90" rx="16" fill="#fff" />
+        <path d="M188 104h-36a17 17 0 0 0 0 34h36" fill="#fff" />
+        <circle cx="155" cy="121" r="4" fill="#000" />
+        <circle cx="196" cy="52" r="17" fill="#fff" /><path d="M196 44v16" />
+        <circle cx="52" cy="164" r="20" fill="#fff" /><path d="M52 155v18" />
+      </svg>
+      <p className="text-xl font-semibold" style={{ color: "#000" }}>Meu Caixa</p>
+      <span className="block w-32 h-1 rounded-full overflow-hidden" style={{ background: "#EEEEEE" }}><span className="block h-1 w-1/2 rounded-full animate-pulse" style={{ background: "#000" }} /></span>
     </div>
   );
 }
@@ -773,8 +771,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               pessoasAutomaticas={pessoasAutomaticas}
               primeiroNome={(usuario.displayName || usuario.email || "").split(/\s+/)[0]}
               pagamentosCartaoPagos={pagamentosCartaoPagos}
-              onAbrirDespesas={(filtro, mes, editarId) => { setAtalhoDespesas({ filtro, mes, editarId }); setAba("despesas"); setCartaoSelecionadoId(null); }}
-              onAdicionar={() => { setAba("despesas"); ferramentasDespesasRef.current?.adicionar(); }}
+              onAbrirDespesas={(filtro, mes, editarId) => { setAtalhoDespesas({ filtro, mes, editarId }); setCartaoSelecionadoId(null); }}
+              onAdicionar={() => ferramentasDespesasRef.current?.adicionar()}
               onIrPara={(destino) => { const cartao = cartoes.find((c) => destino === `cartao-${c.id}`); if (cartao) setCartaoSelecionadoId(cartao.id); setAba(destino); }}
             />
           </div>
@@ -1109,14 +1107,14 @@ function PerfilTab({ compartilhamento, usuario, onExportar, onSair, temPendencia
       .perfil-referencia .perfil-compartilhada h3 { font-size: 18px; line-height: 1.3; }
       @media (max-width: 359px) { .perfil-referencia .perfil-compartilhada h3 { font-size: 16px; } .perfil-referencia .perfil-linha { font-size: 14px; gap: 10px; } }
     `}</style>
-    <h2 className="font-bold" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: '-.035em', margin: '0 0 2px' }}>Perfil</h2>
-    <div className="perfil-cartao flex items-center" style={{ padding: '16px 12px', gap: 12, minHeight: 108 }}>
-      <AvatarCompartilhado membro={{ nome: usuario.displayName || usuario.email || 'Usuário', foto: usuario.photoURL }} tamanho={72} />
-      <div className="min-w-0 flex-1"><h3 className="font-semibold break-words" style={{ fontSize: 18, lineHeight: 1.3 }}>{(usuario.displayName || 'Usuário').split(/\s+/)[0]}</h3><p className="break-all" style={{ fontSize: 14, color: '#697386', marginTop: 4 }}>{usuario.email}</p><span className="inline-flex items-center rounded-full" style={{ padding: '5px 8px', gap: 6, marginTop: 7, background: '#EAF2FF', fontSize: 'clamp(10px, 3vw, 13px)', whiteSpace: 'nowrap' }}><MarcaGooglePerfil />Conectado com Google</span></div>
+    <div className="flex flex-col items-center text-center" style={{ gap: 6, paddingBottom: 10 }}>
+      <AvatarCompartilhado membro={{ nome: usuario.displayName || usuario.email || 'Usuário', foto: usuario.photoURL }} tamanho={80} />
+      <h2 className="font-semibold break-words" style={{ fontSize: 20 }}>{(usuario.displayName || 'Usuário').split(/\s+/)[0]}</h2>
+      <p className="break-all" style={{ fontSize: 13, color: '#6B7280' }}>{usuario.email} · Conectado com Google</p>
     </div>
     <PainelCompartilhamento conta={compartilhamento} usuario={usuario} bloqueado={temPendencias} />
-    <button type="button" onClick={onExportar} className="perfil-cartao flex items-center text-left" style={{ padding: '18px 16px', gap: 16, color: '#182346', minHeight: 58 }}><Download size={26} strokeWidth={1.65} color="#526079" /><span className="flex-1" style={{ fontSize: 16 }}>Exportar meus dados</span><ChevronRight size={21} color="#526079" /></button>
-    <button type="button" disabled={temPendencias} onClick={onSair} className="flex items-center justify-between text-left disabled:opacity-60" style={{ padding: '15px 18px', minHeight: 48, borderRadius: 10, background: '#FFF0F2', border: '1px solid #F1BDC6', color: '#BD1235', fontSize: 16 }}><span>{temPendencias ? 'Aguarde o salvamento' : 'Sair da conta'}</span><LogOut size={23} strokeWidth={1.7} /></button>
+    <button type="button" onClick={onExportar} className="perfil-linha"><span className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: '#F3F4F6' }}><Download size={22} /></span><span className="flex-1">Exportar meus dados</span><ChevronRight size={20} /></button>
+    <button type="button" disabled={temPendencias} onClick={onSair} className="perfil-linha disabled:opacity-60"><span className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: '#F3F4F6' }}><LogOut size={22} /></span><span className="flex-1">{temPendencias ? 'Aguarde o salvamento' : 'Sair da conta'}</span><ChevronRight size={20} /></button>
     {erroSaida && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroSaida}</p>}
   </section>;
 }
@@ -1300,7 +1298,7 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
       </div>
 
       <div className="divide-y">
-        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento)} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
+        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
         {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
         {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
       </div>
@@ -1879,6 +1877,7 @@ function DespesasTab({ ferramentasRef, onGerarRelatorio, atalho, despesas, onReg
               {repetirNaEdicao && <><Campo label="Quantidade de meses"><input type="number" min="1" max="120" step="1" value={mesesNaEdicao} onChange={(e) => setMesesNaEdicao(e.target.value)} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo><p className="text-xs" style={{ color: COR.tintaSuave }}>Inclui o mês desta despesa. As próximas repetições serão criadas como pendentes, com o mesmo valor e dia de vencimento.</p></>}
               {erroNaEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNaEdicao}</p>}
             </>}
+            <button type="button" onClick={() => { onAtualizarDespesas(despesas.map((d) => d.id === editandoId ? { ...d, paga: !d.paga } : d)); cancelarEdicao(); }} className="text-sm font-semibold rounded-xl p-3 text-white" style={{ background: "#000" }}>{despesas.find((d) => d.id === editandoId)?.paga ? "Marcar como pendente" : "Marcar como paga"}</button>
             {rascunho.recorrenciaGrupoId && <button type="button" onClick={() => setConfirmarAcao("parar")} className="text-sm font-semibold p-3 rounded-xl text-left" style={{ background: COR.papelEscuro, color: COR.vermelho }}>Parar repetições</button>}
             <button type="button" onClick={() => setConfirmarAcao("excluir")} className="flex items-center gap-2 text-sm font-semibold" style={{ color: COR.vermelho }}><Trash2 size={18} />Excluir despesa</button>
             {confirmarAcao && <div className="rounded-xl p-3 flex flex-col gap-2" style={{ background: "#FEF2F2" }}>
@@ -2271,25 +2270,31 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-1 -ml-3 oculta-impressao">
-        <button type="button" aria-label="Voltar aos cartões" onClick={onVoltar} className="w-11 h-11 text-3xl" style={{ color: COR.tinta }}>‹</button>
-        <h2 className="text-lg font-semibold break-words min-w-0" style={{ color: COR.tinta }}>{nomeCartao}</h2>
-        <span className="w-3 h-3 rounded-full shrink-0 ml-2" style={{ background: identificarBancoCartao(cartao) === "nubank" ? "#820AD1" : (corPrincipal || COR.ouro) }} />
+      <div className="relative flex items-center justify-center oculta-impressao">
+        <button type="button" aria-label="Voltar aos cartões" onClick={onVoltar} className="absolute -left-3 w-11 h-11 text-3xl" style={{ color: COR.tinta }}>‹</button>
+        <h2 className="flex items-center gap-2 rounded-full px-5 py-2 text-base font-semibold max-w-[75%] break-words" style={{ background: "#F3F4F6", color: COR.tinta }}>
+          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: identificarBancoCartao(cartao) === "nubank" ? "#820AD1" : (corPrincipal || COR.ouro) }} />{nomeCartao}
+        </h2>
+      </div>
+
+      <div className="flex overflow-x-auto oculta-impressao" style={{ scrollbarWidth: "none" }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+        {[...new Set([...Array.from({ length: 13 }, (_, i) => deslocarMesCompra(mesResumoInicial(), i - 6).slice(0, 7)), ...meses, mesSelecionado])].sort().map((m) => (
+          <button key={m} type="button" aria-pressed={m === mesSelecionado} onClick={() => setMesSelecionado(m)}
+            ref={m === mesSelecionado ? (el) => { if (el) { const faixa = el.parentNode; faixa.scrollLeft += el.getBoundingClientRect().left - faixa.getBoundingClientRect().left - (faixa.clientWidth - el.clientWidth) / 2; } } : undefined}
+            className="shrink-0 w-20 h-11 text-sm uppercase" style={{ borderBottom: `2px solid ${m === mesSelecionado ? "#820AD1" : "transparent"}`, color: m === mesSelecionado ? COR.tinta : COR.tintaSuave, fontWeight: m === mesSelecionado ? 700 : 400 }}>
+            {MESES[Number(m.slice(5, 7)) - 1].slice(0, 3)}{m.slice(0, 4) !== mesResumoInicial().slice(0, 4) && ` ${m.slice(2, 4)}`}
+          </button>
+        ))}
       </div>
 
       <div className="text-center oculta-impressao">
         <p className="fonte-mono text-5xl" style={{ color: COR.tinta }}>{fmt(totalMes)}</p>
-        <label className="relative inline-block mt-1 py-1 text-sm" style={{ color: COR.tintaSuave }}>
-          {rotuloDoMes(mesSelecionado)}{dataVencimentoCartao(cartao, mesSelecionado) && `, vence dia ${diaVencimentoCartao(cartao)}`}
-          <select aria-label="Mês da fatura" value={mesSelecionado} onChange={(e) => setMesSelecionado(e.target.value)} className="absolute inset-0 w-full opacity-0">
-            {[...new Set([...meses, mesSelecionado])].sort().map((m) => <option key={m} value={m}>{rotuloDoMes(m)}</option>)}
-          </select>
-        </label>
+        {dataVencimentoCartao(cartao, mesSelecionado) && <p className="mt-1 text-sm" style={{ color: COR.tintaSuave }}>vence dia {diaVencimentoCartao(cartao)}</p>}
       </div>
 
-      {linhasMesTodas.length > 0 && <div className="grid grid-cols-2 gap-3 oculta-impressao">
+      {linhasMesTodas.length > 0 && <div className="flex gap-3 overflow-x-auto shrink-0 oculta-impressao" style={{ scrollbarWidth: "none" }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
         {Object.entries(linhasMesTodas.reduce((grupos, c) => ({ ...grupos, [c.nome]: (grupos[c.nome] || 0) + c.valor }), {})).map(([nome, valor]) => (
-          <button key={nome} type="button" onClick={() => setMostrarResumoPessoas(true)} className="rounded-2xl p-3 text-left min-w-0" style={{ background: "#F3F4F6" }}>
+          <button key={nome} type="button" onClick={() => setMostrarResumoPessoas(true)} className="rounded-2xl p-3 text-left shrink-0 w-36" style={{ background: "#F3F4F6" }}>
             <span className="block text-xs break-words" style={{ color: "#4B5563" }}>{nome}</span>
             <span className="fonte-mono block text-lg" style={{ color: COR.tinta }}>{fmt(valor)}</span>
           </button>
@@ -2459,8 +2464,8 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
                   </div>
                 </div>
               ) : (
-                <LinhaInicial Icon={ICONES_LANCAMENTOS[categoriaIconeLancamento(dadosParcelamento(c).descricao, "", "compra")].Icon} titulo={dadosParcelamento(c).descricao}
-                  detalhe={[dadosParcelamento(c).parcelada && `parcela ${dadosParcelamento(c).numero} de ${dadosParcelamento(c).total}`, c.partesExibicao.length > 1 ? `dividido: ${c.partesExibicao.map((parte) => parte.nome).join(" e ")}` : c.nome].filter(Boolean).join(", ")}
+                <LinhaInicial Icon={ICONES_LANCAMENTOS[categoriaIconeLancamento(dadosParcelamento(c).descricao, "", "compra")].Icon} titulo={<>{dadosParcelamento(c).descricao}{dadosParcelamento(c).parcelada && <span className="text-xs ml-2 whitespace-nowrap" style={{ color: COR.tintaSuave }}>{dadosParcelamento(c).numero}/{dadosParcelamento(c).total}</span>}</>}
+                  detalhe={c.partesExibicao.length > 1 ? `dividido: ${c.partesExibicao.map((parte) => parte.nome).join(" e ")}` : c.nome}
                   valor={c.valor} onClick={() => iniciarEdicao(compras.find((original) => original.id === c.partesExibicao[0].id))} />
               )}
             </div>
