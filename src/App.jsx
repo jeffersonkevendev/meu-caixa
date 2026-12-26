@@ -2047,7 +2047,7 @@ function editarCompraComDivisao(compras, id, rascunho) {
   return [...mantidas, ...novas];
 }
 
-function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, negativo, cor }) {
+function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, negativo, cor, enxuta }) {
   const [digitado, setDigitado] = useState("");
   const lista = Array.isArray(pessoas) ? pessoas : [];
   const chaveNome = (n) => String(n || "").trim().toLocaleLowerCase("pt-BR");
@@ -2069,10 +2069,10 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
   const piso = Math.floor(centavos / nomes.length), resto = centavos % nomes.length;
   return (
     <>
-      <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
+      {!enxuta && <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
         <input type="checkbox" checked={!!ativa} onChange={(e) => onAtiva(e.target.checked)} className="w-4 h-4" style={{ accentColor: cor }} />
         Dividir com outras pessoas
-      </label>
+      </label>}
       {ativa && <>
         <Campo label="Dividir com">
           {lista.length > 0 && <div className="flex flex-wrap gap-2 mb-2">
@@ -2091,7 +2091,7 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
             <button type="button" aria-label="Adicionar pessoa" onClick={() => adicionar()} className="rounded-full p-2 shrink-0" style={{ background: cor, color: "#fff" }}><Plus size={18} /></button>
           </div>
         </Campo>
-        <p className="text-xs" style={{ color: COR.tintaSuave }}>Informe o valor total da compra ou da parcela. A divisão será feita em partes iguais entre todas as pessoas.</p>
+        {!enxuta && <p className="text-xs" style={{ color: COR.tintaSuave }}>Informe o valor total da compra ou da parcela. A divisão será feita em partes iguais entre todas as pessoas.</p>}
         {centavos >= nomes.length && lista.length > 0 && <div className="rounded-xl p-3 text-sm flex flex-col gap-1" style={{ background: COR.papelEscuro }}>
           {nomes.map((n, i) => <span key={n + i}>{n}: <strong>{fmt(sinal * (piso + (i < resto ? 1 : 0)) / 100)}</strong></span>)}
         </div>}
@@ -2249,7 +2249,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
       <div className="relative flex items-center justify-center oculta-impressao">
         <button type="button" aria-label="Voltar aos cartões" onClick={onVoltar} className="absolute -left-3 w-11 h-11 text-3xl" style={{ color: COR.tinta }}>‹</button>
         <h2 className="flex items-center gap-2 rounded-full px-5 py-2 text-base font-semibold max-w-[75%] break-words" style={{ background: "#F3F4F6", color: COR.tinta }}>
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: "#4B5563" }} />{nomeCartao}
+          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: identificarBancoCartao(cartao) === "nubank" ? "#820AD1" : (corPrincipal || COR.ouro) }} />{nomeCartao}
         </h2>
       </div>
 
@@ -2293,8 +2293,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
               <Balao ativo={dividir} onClick={() => setDividir(!dividir)}>Dividir conta</Balao>
             </div>
             {parcelada && <Campo label="Quantidade de parcelas"><input type="number" min="1" className={inputBase} placeholder="Ex: 12" value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} /></Campo>}
-            {parcelada && <p className="text-xs" style={{ color: COR.tintaSuave }}>O valor informado é o de cada parcela.</p>}
-            {dividir && <OpcaoDividirCompra ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor="#000000" />}
+            {dividir && <OpcaoDividirCompra enxuta ativa={dividir} onAtiva={setDividir} pessoas={dividirCom} onPessoas={setDividirCom} nome={nova.nome} valor={nova.valor} negativo={valorNegativo || pagamentoAntecipado} cor="#000000" />}
             {erroNovaCompra && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNovaCompra}</p>}
           </> },
         ]} />
@@ -2606,6 +2605,7 @@ function JanelaFerramentaCartao({ titulo, onFechar, flutuante = false, children 
       @media (prefers-reduced-motion: reduce) { .folha { animation: none; } }
       .folha-corpo > div, .folha-corpo > form { border: 0 !important; padding: 0 !important; background: transparent !important; }
       .folha-corpo input:not([type=checkbox]), .folha-corpo select { min-height: 48px; width: 100%; border-radius: 12px !important; border: 1px solid #E5E7EB !important; background: #FFFFFF; }
+      .folha-corpo input:focus, .folha-corpo select:focus { outline: none; border-color: #000000 !important; box-shadow: 0 0 0 3px rgba(0,0,0,0.08) !important; }
       .folha-corpo button[class*="text-white"] { background: #000000 !important; border-radius: 26px !important; min-height: 52px; width: 100%; }
     `}</style>
     <div className="folha w-full overflow-y-auto px-6 pt-5" style={{ background: "#FFFFFF", maxWidth: 560, maxHeight: "88dvh", borderRadius: "24px 24px 0 0", paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))" }}>
