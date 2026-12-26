@@ -868,7 +868,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
 
       <nav aria-label="Navegação principal" className="fixed bottom-0 left-0 right-0 z-40 oculta-impressao" style={{ background: COR.cartao, borderTop: `1px solid ${COR.linha}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
         <div className="max-w-2xl mx-auto flex justify-around py-2">
-          {[            { label: "Cartões", Icon: CreditCard, ativo: aba === "cartoes" || aba.startsWith("cartao-"), acao: () => {
+          {[{ label: "Início", Icon: Home, ativo: aba === "inicio", acao: () => { setCartaoSelecionadoId(null); setAba("inicio"); } },
+            { label: "Cartões", Icon: CreditCard, ativo: aba === "cartoes" || aba.startsWith("cartao-"), acao: () => {
               setCartaoOpcoesId(null); setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao("");
               setArraste(0);
               setAba("cartoes");
@@ -1261,7 +1262,14 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
 
   const nomeCurto = (chave) => MESES[Number(chave.slice(5, 7)) - 1].slice(0, 3).toLowerCase();
   const nomeLongo = (chave) => `${MESES[Number(chave.slice(5, 7)) - 1]} ${chave.slice(0, 4)}`;
-  const meses = [-5, -4, -3, -2, -1, 0].map((passo) => deslocarMesCompra(fim, passo).slice(0, 7));
+  const meses = Array.from({ length: 19 }, (_, i) => deslocarMesCompra(fim, i - 12).slice(0, 7));
+  const largura = meses.length * 60;
+  const rolagem = useRef(null);
+  useEffect(() => {
+    const el = rolagem.current;
+    if (el) el.scrollLeft = meses.indexOf(fim) * 60 + 30 - el.clientWidth / 2;
+  }, []);
+  const segurarToque = (e) => e.stopPropagation();
   const totais = meses.map(totalDoMes);
   const maior = Math.max(...totais, 1);
   const pontos = totais.map((total, i) => [30 + i * 60, 130 - (total / maior) * 105]);
@@ -1278,13 +1286,15 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
     <div className="flex flex-col gap-5">
       <p className="fonte-mono text-center text-5xl" style={{ color: COR.tinta }}>{fmt(totalDoMes(mes))}</p>
 
-      <div className="-mx-5">
-        <svg viewBox="0 0 360 150" className="w-full" fill="none" aria-hidden="true">
-          <path d={`${curva} L360 ${pontos[5][1]}`} stroke={COR.tinta} strokeWidth="2.5" />
-          <circle cx={pontos[Math.max(meses.indexOf(mes), 0)][0]} cy={pontos[Math.max(meses.indexOf(mes), 0)][1]} r="9" fill="white" stroke={COR.tinta} strokeWidth="2.5" />
-        </svg>
-        <div className="flex">
-          {meses.map((chave, i) => <button key={chave} type="button" aria-label={`${nomeLongo(chave)}: ${fmt(totais[i])}`} onClick={() => setMes(chave)} className="flex-1 h-11 text-sm" style={{ color: chave === mes ? COR.tinta : COR.tintaSuave, fontWeight: chave === mes ? 700 : 400 }}>{nomeCurto(chave)}</button>)}
+      <div ref={rolagem} className="-mx-5 overflow-x-auto" style={{ scrollbarWidth: "none", overscrollBehaviorX: "contain" }} onTouchStart={segurarToque} onTouchMove={segurarToque} onTouchEnd={segurarToque}>
+        <div style={{ width: largura }}>
+          <svg width={largura} height="150" viewBox={`0 0 ${largura} 150`} className="block" fill="none" aria-hidden="true">
+            <path d={`${curva} L${largura} ${pontos[pontos.length - 1][1]}`} stroke={COR.tinta} strokeWidth="2.5" />
+            <circle cx={pontos[Math.max(meses.indexOf(mes), 0)][0]} cy={pontos[Math.max(meses.indexOf(mes), 0)][1]} r="9" fill="white" stroke={COR.tinta} strokeWidth="2.5" />
+          </svg>
+          <div className="flex">
+            {meses.map((chave, i) => <button key={chave} type="button" aria-label={`${nomeLongo(chave)}: ${fmt(totais[i])}`} onClick={() => setMes(chave)} className="h-11 text-sm shrink-0" style={{ width: 60, color: chave === mes ? COR.tinta : COR.tintaSuave, fontWeight: chave === mes ? 700 : 400 }}>{nomeCurto(chave)}{chave.slice(0, 4) !== fim.slice(0, 4) && ` ${chave.slice(2, 4)}`}</button>)}
+          </div>
         </div>
       </div>
 
