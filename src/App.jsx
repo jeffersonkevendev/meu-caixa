@@ -4,7 +4,7 @@ import {
   Receipt, LayoutGrid, Bell, PawPrint, Pizza, Laptop, ShoppingBasket, Settings2, Search, ShoppingCart, Image as IconeImagem, Car, Utensils, Cross, Wifi, Flame, Gift, Smartphone, GraduationCap, Shirt, Dumbbell, HeartPulse, Clock, CalendarDays, Plus, Pencil, Trash2, Check, X, Wallet, CreditCard, ArrowRight, FileDown,
   CheckCircle2, Circle, Download, LogOut, Mail, Lock, Eye, EyeOff, UserPlus, ShieldCheck,
   ArrowLeft, User, Users, Phone, Calculator as IconeCalculadora, Delete, Home,
-  BarChart3, MoreHorizontal, ChevronRight, FileText, Copy, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle,
+  BarChart3, MoreHorizontal, ChevronRight, FileText, Copy, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle, Droplet, Zap,
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import {
@@ -803,6 +803,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               primeiroNome={(usuario.displayName || usuario.email || "").split(/\s+/)[0]}
               pagamentosCartaoPagos={pagamentosCartaoPagos}
               onAbrirDespesas={(filtro, mes) => { setAtalhoDespesas({ filtro, mes }); setAba("despesas"); setCartaoSelecionadoId(null); }}
+              onAdicionar={() => { setAba("despesas"); ferramentasDespesasRef.current?.adicionar(); }}
               onIrPara={(destino) => { const cartao = cartoes.find((c) => destino === `cartao-${c.id}`); if (cartao) setCartaoSelecionadoId(cartao.id); setAba(destino); }}
             />
           </div>
@@ -1264,191 +1265,95 @@ function AvisosVencimentos({ despesas, cartoes, pessoasAutomaticas, pagamentosCa
 }
 
 // ===================== ABA INÍCIO =====================
-function InicioTab({ receitas = [], onAbrirEntradas, despesas, cartoes, pessoasAutomaticas, primeiroNome, pagamentosCartaoPagos, onIrPara, onAbrirDespesas }) {
-  const [ocultarValores, setOcultarValores] = useState(false);
-  const valorVisivel = (valor) => ocultarValores ? "R$ ••••" : fmt(valor);
-  const [mesAtual, setMesAtual] = useState(() => mesResumoInicial());
-  const gestoMes = useRef(null);
-  const bloquearCliqueAte = useRef(0);
-  const mesDoCalendario = useRef(mesResumoInicial());
+function iconeDaTelaInicial(despesa) {
+  const nome = normalizarBusca(despesa.descricao);
+  if (/\bagua\b|cagece/.test(nome)) return Droplet;
+  if (/energia|\bluz\b|enel/.test(nome)) return Zap;
+  if (/aluguel|condominio|financiamento/.test(nome)) return Home;
+  return ICONES_LANCAMENTOS[categoriaIconeLancamento(despesa.descricao, despesa.categoria, "despesa")].Icon;
+}
 
-  const mudarMes = (passo) => {
-    setMesAtual((mes) => deslocarMesCompra(mes, passo).slice(0, 7));
-  };
+function LinhaInicial({ Icon, titulo, detalhe, valor, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="w-full flex items-center gap-4 py-3 text-left">
+      <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#F3F4F6" }}>
+        <Icon size={22} color="#4B5563" strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-base break-words" style={{ color: COR.tinta }}>{titulo}</span>
+        <span className="block text-xs mt-0.5" style={{ color: COR.tintaSuave }}>{detalhe}</span>
+      </span>
+      <span className="fonte-mono text-base shrink-0" style={{ color: COR.tinta }}>{fmt(valor)}</span>
+    </button>
+  );
+}
 
-  useEffect(() => {
-    const atualizarMes = () => {
-      const novoMes = mesResumoInicial();
-      const anterior = mesDoCalendario.current;
-      if (novoMes === anterior) return;
-      mesDoCalendario.current = novoMes;
-      setMesAtual((selecionado) => selecionado === anterior ? novoMes : selecionado);
-    };
-    const intervalo = window.setInterval(atualizarMes, 60000);
-    window.addEventListener("focus", atualizarMes);
-    return () => {
-      window.clearInterval(intervalo);
-      window.removeEventListener("focus", atualizarMes);
-    };
-  }, []);
+function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDespesas, onAdicionar }) {
+  const [mes, setMes] = useState(() => mesResumoInicial());
+  const [buscando, setBuscando] = useState(false);
+  const [busca, setBusca] = useState("");
 
-  const iniciarGestoMes = (evento) => {
-    evento.stopPropagation();
-    bloquearCliqueAte.current = 0;
-    gestoMes.current = evento.touches.length === 1
-      ? { x: evento.touches[0].clientX, y: evento.touches[0].clientY }
-      : null;
-  };
+  const faturasDoMes = (chave) => cartoes.map((c) => {
+    const porMes = { [chave]: c.compras.filter((compra) => chaveDoMes(compra.data) === chave) };
+    return { cartao: c, total: totalAutomaticoEmMes(porMes, chave, pessoasAutomaticas, c) };
+  }).filter((f) => f.total > 0);
+  const despesasDoMes = (chave) => despesas.filter((d) => chaveDoMes(d.vencimento) === chave);
+  const totalDoMes = (chave) => despesasDoMes(chave).reduce((s, d) => s + d.valor, 0) + faturasDoMes(chave).reduce((s, f) => s + f.total, 0);
 
-  const moverGestoMes = (evento) => {
-    evento.stopPropagation();
-    const inicio = gestoMes.current;
-    if (!inicio) return;
-    if (evento.touches.length !== 1 ||
-        Math.abs(evento.touches[0].clientY - inicio.y) > 30) {
-      gestoMes.current = null;
-    }
-  };
+  const nomeCurto = (chave) => MESES[Number(chave.slice(5, 7)) - 1].slice(0, 3).toLowerCase();
+  const nomeLongo = (chave) => `${MESES[Number(chave.slice(5, 7)) - 1]} ${chave.slice(0, 4)}`;
+  const meses = [-5, -4, -3, -2, -1, 0].map((passo) => deslocarMesCompra(mes, passo).slice(0, 7));
+  const opcoes = Array.from({ length: 25 }, (_, i) => deslocarMesCompra(mes, i - 12).slice(0, 7));
+  const totais = meses.map(totalDoMes);
+  const maior = Math.max(...totais, 1);
+  const pontos = totais.map((total, i) => [30 + i * 60, 130 - (total / maior) * 105]);
+  const curva = pontos.reduce((caminho, [x, y], i) => {
+    if (i === 0) return `M0 ${y} L${x} ${y}`;
+    const [xa, ya] = pontos[i - 1];
+    return `${caminho} C${xa + 30} ${ya} ${x - 30} ${y} ${x} ${y}`;
+  }, "");
 
-  const finalizarGestoMes = (evento) => {
-    evento.stopPropagation();
-    const inicio = gestoMes.current;
-    gestoMes.current = null;
-    if (!inicio || !evento.changedTouches.length) return;
-    const dx = evento.changedTouches[0].clientX - inicio.x;
-    const dy = evento.changedTouches[0].clientY - inicio.y;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    bloquearCliqueAte.current = Date.now() + 500;
-    mudarMes(dx < 0 ? 1 : -1);
-  };
-
-  const despesasMes = useMemo(() => despesas.filter((d) => chaveDoMes(d.vencimento) === mesAtual), [despesas, mesAtual]);
-  const totalDespesasReais = despesasMes.reduce((s, d) => s + d.valor, 0);
-
-  const cartoesComTotal = useMemo(() => cartoes.map((c) => {
-    const porMes = {};
-    for (const compra of c.compras) {
-      const chave = chaveDoMes(compra.data);
-      (porMes[chave] ||= []).push(compra);
-    }
-    const comprasDoMes = porMes[mesAtual] || [];
-    const totalCartaoMes = comprasDoMes.reduce((s, compra) => s + (Number(compra.valor) || 0), 0);
-    return {
-      ...c,
-      totalMes: totalAutomaticoEmMes(porMes, mesAtual, pessoasAutomaticas, c),
-      totalCartaoMes,
-    };
-  }), [cartoes, mesAtual, pessoasAutomaticas]);
-
-  const totalEntradas = totalEntradasDoMes(receitas, mesAtual);
-  const somaCartoesMes = cartoesComTotal.reduce((s, c) => s + c.totalMes, 0);
-  const totalGeralMes = totalDespesasReais + somaCartoesMes;
-  const saldoMes = Math.round((totalEntradas - totalGeralMes) * 100) / 100;
-  const totalPagoMes = despesasMes.filter((d) => d.paga).reduce((s, d) => s + d.valor, 0)
-    + cartoesComTotal.filter((c) => pagamentosCartaoPagos[`${c.id}-${mesAtual}`]).reduce((s, c) => s + c.totalMes, 0);
+  const termo = normalizarBusca(busca);
+  const linhas = despesasDoMes(mes).filter((d) => normalizarBusca(d.descricao).includes(termo));
+  const faturas = faturasDoMes(mes).filter((f) => normalizarBusca(f.cartao.nome).includes(termo));
 
   return (
-    <div className="flex flex-col gap-6"
-      style={{ touchAction: "pan-y pinch-zoom" }}
-      onTouchStart={iniciarGestoMes}
-      onTouchMove={moverGestoMes}
-      onTouchEnd={finalizarGestoMes}
-      onTouchCancel={(evento) => { evento.stopPropagation(); gestoMes.current = null; }}
-      onClickCapture={(evento) => {
-        if (Date.now() < bloquearCliqueAte.current) {
-          evento.preventDefault();
-          evento.stopPropagation();
-        }
-      }}
-    >
-      <div>
-        <div className="flex items-center justify-between gap-3">
-          <p className="fonte-display text-2xl min-w-0" style={{ color: COR.texto }}>
-            Olá{primeiroNome ? `, ${primeiroNome}` : ""}
-          </p>
-          <div className="shrink-0">
-            <BotaoPrivacidade oculto={ocultarValores} onClick={() => setOcultarValores((v) => !v)} />
-          </div>
-        </div>
-        <div className="flex items-center gap-1 mt-3">
-          <button type="button" aria-label="Mês anterior" onClick={() => mudarMes(-1)}
-            className="flex items-center justify-center shrink-0" style={{ width: 40, height: 44, color: COR.tintaSuave }}>
-            <ChevronRight size={21} style={{ transform: "rotate(180deg)" }} />
-          </button>
-          <p aria-live="polite" className="flex-1 text-center font-semibold whitespace-nowrap"
-            style={{ fontSize: "clamp(12px, 3.8vw, 17px)", color: COR.tinta }}>{rotuloDoMes(mesAtual)}</p>
-          <button type="button" aria-label="Próximo mês" onClick={() => mudarMes(1)}
-            className="flex items-center justify-center shrink-0" style={{ width: 40, height: 44, color: COR.tintaSuave }}>
-            <ChevronRight size={21} />
-          </button>
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-center gap-3">
+        <select aria-label="Mês" value={mes} onChange={(e) => setMes(e.target.value)} className="rounded-full border px-4 text-sm" style={{ borderColor: COR.tinta, color: COR.tinta, height: 44 }}>
+          {opcoes.map((chave) => <option key={chave} value={chave}>{nomeLongo(chave)}</option>)}
+        </select>
+        <button type="button" aria-label="Buscar despesa" aria-expanded={buscando} onClick={() => { setBuscando((v) => !v); setBusca(""); }} className="w-11 h-11 flex items-center justify-center">
+          <Search size={24} color={COR.tinta} strokeWidth={1.8} />
+        </button>
+      </div>
+      {buscando && <input autoFocus aria-label="Nome da despesa" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} />}
+
+      <p className="fonte-mono text-center text-5xl" style={{ color: COR.tinta }}>{fmt(totalDoMes(mes))}</p>
+
+      <div className="-mx-5">
+        <svg viewBox="0 0 360 150" className="w-full" fill="none" aria-hidden="true">
+          <path d={`${curva} L360 ${pontos[5][1]}`} stroke={COR.tinta} strokeWidth="2.5" />
+          <circle cx={pontos[5][0]} cy={pontos[5][1]} r="9" fill="white" stroke={COR.tinta} strokeWidth="2.5" />
+        </svg>
+        <div className="flex">
+          {meses.map((chave, i) => <button key={chave} type="button" aria-label={`${nomeLongo(chave)}: ${fmt(totais[i])}`} onClick={() => setMes(chave)} className="flex-1 h-11 text-sm" style={{ color: chave === mes ? COR.tinta : COR.tintaSuave, fontWeight: chave === mes ? 700 : 400 }}>{nomeCurto(chave)}</button>)}
         </div>
       </div>
 
-      <button
-        onClick={() => onAbrirDespesas("Todas", mesAtual)}
-        className="text-left rounded-2xl px-5 py-4"
-        style={{
-          background: COR.ouro, boxShadow: "0 8px 20px rgba(37,99,235,0.15)",
-        }}
-      >
-        <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: COR.ouroClaro }}>Despesas do Mês</p>
-        <p className="fonte-mono text-3xl font-bold mt-1" style={{ color: COR.papel }}>{valorVisivel(totalGeralMes)}</p>
+      <div className="divide-y">
+        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento)} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes)} />)}
+        {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
+        {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>{termo ? "Nenhuma despesa com esse nome." : `Nenhuma despesa em ${nomeLongo(mes)}.`}</p>}
+      </div>
+
+      <button type="button" aria-label="Adicionar despesa" onClick={onAdicionar} className="self-center w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: "#000" }}>
+        <Plus size={28} />
       </button>
-
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" aria-label="Ver despesas pagas" onClick={() => onAbrirDespesas("Pagas", mesAtual)} className="text-left rounded-2xl border p-3 sm:p-4 flex items-start gap-2 sm:gap-3" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 3px 12px rgba(15,23,42,0.025)" }}>
-          <span className="flex items-center justify-center rounded-full shrink-0 mt-0.5" style={{ width: 32, height: 32, background: "#2DB978" }}><Check size={19} color="white" strokeWidth={2.5} aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1"><p className="text-sm" style={{ color: COR.tintaSuave }}>Pago</p><p className="fonte-mono font-bold mt-1 whitespace-nowrap" style={{ fontSize: "clamp(11px, 3.5vw, 15px)", letterSpacing: "-0.025em" }}>{valorVisivel(totalPagoMes)}</p></div>
-        </button>
-        <button type="button" aria-label="Ver despesas pendentes" onClick={() => onAbrirDespesas("Pendentes", mesAtual)} className="text-left rounded-2xl border p-3 sm:p-4 flex items-start gap-2 sm:gap-3" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 3px 12px rgba(15,23,42,0.025)" }}>
-          <span className="flex items-center justify-center rounded-full shrink-0 mt-0.5" style={{ width: 32, height: 32, background: "#F5A623" }}><Clock size={19} color="white" strokeWidth={2.5} aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1"><p className="text-sm" style={{ color: COR.tintaSuave }}>Pendente</p><p className="fonte-mono font-bold mt-1 whitespace-nowrap" style={{ fontSize: "clamp(11px, 3.5vw, 15px)", letterSpacing: "-0.025em" }}>{valorVisivel(totalGeralMes - totalPagoMes)}</p></div>
-        </button>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" aria-label="Ver entradas do mês" onClick={() => onAbrirEntradas(mesAtual)} className="text-left rounded-2xl border p-3 sm:p-4 flex items-start gap-2 sm:gap-3" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 3px 12px rgba(15,23,42,0.025)" }}>
-          <span className="flex items-center justify-center rounded-full shrink-0 mt-0.5" style={{ width: 32, height: 32, background: "#2DB978" }}><ArrowDownCircle size={19} color="white" strokeWidth={2.5} aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1"><p className="text-sm" style={{ color: COR.tintaSuave }}>Entradas</p><p className="fonte-mono font-bold mt-1 whitespace-nowrap" style={{ fontSize: "clamp(11px, 3.5vw, 15px)", letterSpacing: "-0.025em" }}>{valorVisivel(totalEntradas)}</p></div>
-        </button>
-        <div aria-label="Saldo do mês" className="text-left rounded-2xl border p-3 sm:p-4 flex items-start gap-2 sm:gap-3" style={{ background: COR.cartao, borderColor: COR.linha, boxShadow: "0 3px 12px rgba(15,23,42,0.025)" }}>
-          <span className="flex items-center justify-center rounded-full shrink-0 mt-0.5" style={{ width: 32, height: 32, background: COR.ouro }}><Wallet size={19} color="white" strokeWidth={2.5} aria-hidden="true" /></span>
-          <div className="min-w-0 flex-1"><p className="text-sm" style={{ color: COR.tintaSuave }}>Saldo</p><p className="fonte-mono font-bold mt-1 whitespace-nowrap" style={{ fontSize: "clamp(11px, 3.5vw, 15px)", letterSpacing: "-0.025em" }}>{valorVisivel(saldoMes)}</p></div>
-        </div>
-      </div>
-      <div>
-        <p className="text-sm font-semibold mb-2" style={{ color: COR.texto }}>Cartões</p>
-        <div className="flex flex-col gap-2">
-          {cartoesComTotal.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-label={`Abrir fatura de ${c.nome}`}
-              onClick={() => onIrPara(`cartao-${c.id}`)}
-              className="flex items-center rounded-2xl px-4 py-3 text-left w-full"
-              style={{ background: COR.cartao, border: `1px solid ${COR.linha}` }}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <IconeBanco cartao={c} />
-                <div className="min-w-0">
-                  <span className="block text-sm font-semibold truncate" style={{ color: COR.texto }}>{c.nome}</span>
-                  <span className="block fonte-mono text-base font-bold mt-1" style={{ color: COR.texto }}>{valorVisivel(c.totalCartaoMes)}</span>
-                </div>
-              </div>
-            </button>
-          ))}
-          {cartoesComTotal.length === 0 && (
-            <p className="text-sm" style={{ color: COR.tintaSuave }}>Nenhum cartão cadastrado ainda.</p>
-          )}
-        </div>
-      </div>
-
     </div>
   );
 }
 
-// ===================== ABA RELATÓRIO =====================
-// Despesas que entram no bloco "Despesas gerais" (divididas por dois). A busca ignora acentos e
-// olha a descrição e a categoria da despesa. Para incluir outra conta, é só acrescentar o nome aqui.
 const DESPESAS_GERAIS_RELATORIO = ["Água", "Energia", "Internet", "Gás", "Condomínio", "Financiamento"];
 const PADRAO_DESPESAS_GERAIS = new RegExp(`\\b(${DESPESAS_GERAIS_RELATORIO.map(normalizarBusca).join("|")})\\b`);
 const ehDespesaGeral = (d) => PADRAO_DESPESAS_GERAIS.test(normalizarBusca(`${d.descricao || ""} ${d.categoria || ""}`));
