@@ -755,11 +755,12 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
         onTouchMove={aoTocarMover}
         onTouchEnd={aoTocarFim}
       >
+        <style>{`.trilho > :not(:nth-child(${indiceAba + 1})) { height: 0; overflow: hidden; visibility: hidden; padding-top: 0; padding-bottom: 0; }`}</style>
         <div
-          className="flex w-full"
+          className="trilho flex w-full"
           style={{
             transform: `translateX(calc(${-indiceAba * 100}% + ${arraste}px))`,
-            transition: arrastandoRef.current ? "none" : "transform 0.25s ease",
+            transition: "none",
           }}
         >
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
@@ -838,7 +839,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                   </div>;
                 })}
                 {!cartoes.length && <p className="text-sm py-4" style={{ color: COR.tintaSuave }}>Nenhum cartão cadastrado.</p>}
-                <button type="button" onClick={() => { setCartaoConfigurando(null); setDiaNovoCartao(""); setCartaoOpcoesId(null); setNomeNovoCartao(""); setMostrarAddCartao(true); }} className="p-3 rounded-xl font-semibold text-white" style={{ background: COR.ouro }}><Plus size={18} className="inline mr-2" />Adicionar cartão</button>
+                
               </div>
             )}
           </div>
@@ -859,7 +860,6 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                 onPedirExclusao={() => setCartaoParaExcluir(cartao)}
                 pessoasAutomaticas={pessoasAutomaticas}
               />
-              <button type="button" aria-label="Adicionar compra" onClick={() => ferramentasCartoesRef.current[`cartao-${cartao.id}`]?.adicionar()} className="mx-auto mt-5 w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: "#000" }}><Plus size={28} /></button>
             </div>
           ))}
         </div>
@@ -874,10 +874,16 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               setAba("cartoes");
             } },
           ].map(({ label, Icon, ativo, acao }) => (
-            <button key={label} aria-current={ativo ? "page" : undefined} onClick={acao} type="button" className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] sm:text-xs font-semibold" style={{ color: ativo ? "#2563EB" : COR.tintaSuave, background: "transparent", minHeight: 48 }}>
+            <button key={label} data-ordem={label} aria-current={ativo ? "page" : undefined} onClick={acao} type="button" className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] sm:text-xs font-semibold" style={{ order: label === "Início" ? 0 : 2, color: ativo ? "#000" : COR.tintaSuave, background: "transparent", minHeight: 48 }}>
               <Icon size={21} /><span>{label}</span>
             </button>
           ))}
+          <button type="button" aria-label={aba === "cartoes" ? "Adicionar cartão" : aba.startsWith("cartao-") ? "Adicionar compra" : "Adicionar despesa"} className="w-14 h-14 rounded-full flex items-center justify-center text-white shrink-0 self-center" style={{ order: 1, background: "#000" }}
+            onClick={() => {
+              if (aba === "cartoes") { setCartaoConfigurando(null); setDiaNovoCartao(""); setCartaoOpcoesId(null); setNomeNovoCartao(""); setMostrarAddCartao(true); }
+              else if (aba.startsWith("cartao-")) ferramentasCartoesRef.current[aba]?.adicionar();
+              else { if (aba !== "inicio") setAba("inicio"); ferramentasDespesasRef.current?.adicionar(); }
+            }}><Plus size={28} /></button>
         </div>
       </nav>
       {ultimaExclusao && <div role="status" aria-live="polite" className="fixed left-4 right-4 z-50 max-w-sm mx-auto rounded-2xl p-3 flex items-center gap-3 oculta-impressao" style={{ bottom: "calc(82px + env(safe-area-inset-bottom, 0px))", background: COR.tinta, color: "white", boxShadow: "0 8px 24px rgba(15,23,42,0.2)" }}>
@@ -1302,10 +1308,6 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
         {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
         {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
       </div>
-
-      <button type="button" aria-label="Adicionar despesa" onClick={onAdicionar} className="self-center w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: "#000" }}>
-        <Plus size={28} />
-      </button>
     </div>
   );
 }
@@ -2281,7 +2283,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
         {[...new Set([...Array.from({ length: 13 }, (_, i) => deslocarMesCompra(mesResumoInicial(), i - 6).slice(0, 7)), ...meses, mesSelecionado])].sort().map((m) => (
           <button key={m} type="button" aria-pressed={m === mesSelecionado} onClick={() => setMesSelecionado(m)}
             ref={m === mesSelecionado ? (el) => { if (el) { const faixa = el.parentNode; faixa.scrollLeft += el.getBoundingClientRect().left - faixa.getBoundingClientRect().left - (faixa.clientWidth - el.clientWidth) / 2; } } : undefined}
-            className="shrink-0 w-20 h-11 text-sm uppercase" style={{ borderBottom: `2px solid ${m === mesSelecionado ? "#820AD1" : "transparent"}`, color: m === mesSelecionado ? COR.tinta : COR.tintaSuave, fontWeight: m === mesSelecionado ? 700 : 400 }}>
+            className="shrink-0 w-16 h-11 text-sm lowercase" style={{ color: m === mesSelecionado ? COR.tinta : COR.tintaSuave, fontWeight: m === mesSelecionado ? 700 : 400 }}>
             {MESES[Number(m.slice(5, 7)) - 1].slice(0, 3)}{m.slice(0, 4) !== mesResumoInicial().slice(0, 4) && ` ${m.slice(2, 4)}`}
           </button>
         ))}
@@ -2675,10 +2677,18 @@ function JanelaFerramentaCartao({ titulo, onFechar, flutuante = false, children 
     const anterior = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", teclado); document.body.style.overflow = anterior; };
   }, []);
-  return createPortal(<div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-[60] flex items-center justify-center p-4 oculta-impressao" style={{ background: "rgba(15,23,42,0.25)" }} onClick={onFechar} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
-    <div className="rounded-3xl p-4 overflow-y-auto" style={{ background: COR.cartao, width: "min(440px, calc(100vw - 32px))", maxHeight: flutuante ? "calc(100dvh - 180px)" : "85dvh", ...(flutuante ? { position: "fixed", right: "max(20px, calc((100vw - 672px) / 2 + 20px))", bottom: "calc(100px + env(safe-area-inset-bottom, 0px))", width: "min(320px, calc(100vw - 40px))" } : {}), boxShadow: "0 12px 40px rgba(15,23,42,0.16)" }} onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between gap-3 mb-3"><h2 className="text-base font-bold">{titulo}</h2><button type="button" aria-label="Fechar ferramentas" onClick={onFechar} className="p-2 rounded-xl"><X size={20} /></button></div>
-      {children}
+  return createPortal(<div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-[60] flex items-end justify-center oculta-impressao" style={{ background: "rgba(0,0,0,0.35)" }} onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
+    <style>{`
+      @keyframes folha-subir { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      .folha { animation: folha-subir .28s ease-out; }
+      @media (prefers-reduced-motion: reduce) { .folha { animation: none; } }
+      .folha-corpo > div, .folha-corpo > form { border: 0 !important; padding: 0 !important; background: transparent !important; }
+      .folha-corpo input:not([type=checkbox]), .folha-corpo select { min-height: 48px; width: 100%; border-radius: 12px !important; border: 1px solid #E5E7EB !important; background: #FFFFFF; }
+      .folha-corpo button[class*="text-white"] { background: #000000 !important; border-radius: 26px !important; min-height: 52px; width: 100%; }
+    `}</style>
+    <div className="folha w-full overflow-y-auto px-6 pt-5" style={{ background: "#FFFFFF", maxWidth: 560, maxHeight: "88dvh", borderRadius: "24px 24px 0 0", paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))" }}>
+      <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-lg font-semibold">{titulo}</h2><button type="button" aria-label="Fechar" onClick={onFechar} className="w-11 h-11 flex items-center justify-center"><X size={22} /></button></div>
+      <div className="folha-corpo">{children}</div>
     </div>
   </div>, document.body);
 }
