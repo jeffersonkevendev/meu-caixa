@@ -848,6 +848,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             <div key={cartao.id} className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0">
               <CartaoTab
                 ferramentasRef={ferramentasCartoesRef}
+                onVoltar={() => { setCartaoSelecionadoId(null); setAba("cartoes"); }}
                 cartao={cartao}
                 onAtualizarCompras={(novasCompras) =>
                   setCartoes((prev) => prev.map((c) => (c.id === cartao.id ? { ...c, compras: typeof novasCompras === "function" ? novasCompras(c.compras || []) : novasCompras } : c)))
@@ -2125,7 +2126,7 @@ function OpcaoDividirCompra({ ativa, onAtiva, pessoas, onPessoas, nome, valor, n
 }
 
 // ===================== ABA DE CARTÃO (reutilizada por todos os cartões) =====================
-function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRecebimentos, onAtualizarCompras, onGerarPdf, gerandoImagem, onPedirExclusao, pessoasAutomaticas, onRegistrarExclusao }) {
+function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRecebimentos, onAtualizarCompras, onGerarPdf, gerandoImagem, onPedirExclusao, pessoasAutomaticas, onRegistrarExclusao, onVoltar }) {
   const [ocultarValores, setOcultarValores] = useState(false);
   const valorVisivel = (valor) => ocultarValores ? "R$ ••••" : fmt(valor);
   const { nome: nomeCartao, cor: corPrincipal, corClara, compras } = cartao;
@@ -2270,30 +2271,30 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
 
   return (
     <div className="flex flex-col gap-6">
-      <CarrosselMeses meses={meses} mesSelecionado={mesSelecionado} onSelecionar={setMesSelecionado} corAtiva={corPrincipal} />
-
-      <div className="oculta-impressao">
-        {mesSelecionado === mesResumoInicial() && <h2 className="text-base font-bold mb-2" style={{ color: COR.ouro }}>Fatura Atual</h2>}
-        <div className="rounded-2xl px-5 py-4" style={{ background: corPrincipal }}>
-          {identificarBancoCartao(cartao) === "nubank" && <MarcaNubankFatura />}
-          <div className="flex items-center justify-between gap-3"><p className="fonte-mono text-3xl font-bold text-white">{valorVisivel(totalMes)}</p><BotaoPrivacidade oculto={ocultarValores} onClick={() => setOcultarValores((v) => !v)} cor="#FFFFFF" /></div>
-          {dataVencimentoCartao(cartao, mesSelecionado) && <p className="text-sm mt-2" style={{ color: "#FFFFFF" }}>Vencimento: {dataVencimentoCartao(cartao, mesSelecionado).slice(-2)} de {MESES[Number(mesSelecionado.slice(5, 7)) - 1]}</p>}
-        </div>
+      <div className="flex items-center gap-1 -ml-3 oculta-impressao">
+        <button type="button" aria-label="Voltar aos cartões" onClick={onVoltar} className="w-11 h-11 text-3xl" style={{ color: COR.tinta }}>‹</button>
+        <h2 className="text-lg font-semibold break-words min-w-0" style={{ color: COR.tinta }}>{nomeCartao}</h2>
+        <span className="w-3 h-3 rounded-full shrink-0 ml-2" style={{ background: identificarBancoCartao(cartao) === "nubank" ? "#820AD1" : (corPrincipal || COR.ouro) }} />
       </div>
 
-      <div className="flex items-center gap-2 rounded-2xl border px-3 bg-white shadow-sm oculta-impressao" style={{ borderColor: COR.linha }}>
-        <Search size={18} color={COR.tintaSuave} className="shrink-0" aria-hidden="true" />
-        <input
-          type="text"
-          aria-label="Buscar compras"
-          placeholder="Buscar compras..."
-          value={buscaCompra}
-          onChange={(e) => setBuscaCompra(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Escape") setBuscaCompra(""); }}
-          className="busca-compras flex-1 min-w-0 py-3 text-sm outline-none bg-transparent"
-        />
-        {buscaCompra && <button type="button" aria-label="Limpar busca" title="Limpar busca" onClick={() => setBuscaCompra("")} className="p-2 rounded-full shrink-0" style={{ color: COR.tintaSuave }}><X size={18} /></button>}
+      <div className="text-center oculta-impressao">
+        <p className="fonte-mono text-5xl" style={{ color: COR.tinta }}>{fmt(totalMes)}</p>
+        <label className="relative inline-block mt-1 py-1 text-sm" style={{ color: COR.tintaSuave }}>
+          {rotuloDoMes(mesSelecionado)}{dataVencimentoCartao(cartao, mesSelecionado) && `, vence dia ${diaVencimentoCartao(cartao)}`}
+          <select aria-label="Mês da fatura" value={mesSelecionado} onChange={(e) => setMesSelecionado(e.target.value)} className="absolute inset-0 w-full opacity-0">
+            {[...new Set([...meses, mesSelecionado])].sort().map((m) => <option key={m} value={m}>{rotuloDoMes(m)}</option>)}
+          </select>
+        </label>
       </div>
+
+      {linhasMesTodas.length > 0 && <div className="grid grid-cols-2 gap-3 oculta-impressao">
+        {Object.entries(linhasMesTodas.reduce((grupos, c) => ({ ...grupos, [c.nome]: (grupos[c.nome] || 0) + c.valor }), {})).map(([nome, valor]) => (
+          <button key={nome} type="button" onClick={() => setMostrarResumoPessoas(true)} className="rounded-2xl p-3 text-left min-w-0" style={{ background: "#F3F4F6" }}>
+            <span className="block text-xs break-words" style={{ color: "#4B5563" }}>{nome}</span>
+            <span className="fonte-mono block text-lg" style={{ color: COR.tinta }}>{fmt(valor)}</span>
+          </button>
+        ))}
+      </div>}
 
       {mostrarResumoPessoas && <ResumoPessoas cartao={cartao} mes={mesSelecionado} primeiroNomeUsuario={primeiroNomeUsuario} ocultarValores={ocultarValores} onFechar={() => setMostrarResumoPessoas(false)} onAtualizarRecebimentos={onAtualizarRecebimentos} onVerCompras={(nome) => { setBuscaCompra(nome); setMostrarResumoPessoas(false); }} />}
       {ferramenta === "adicionar" && (
@@ -2400,9 +2401,9 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
       )}
 
       {linhasMes.length > 0 && (
-        <div className="rounded-2xl oculta-impressao overflow-y-auto max-h-96" style={{ background: COR.cartao, border: `1px solid ${COR.linha}` }}>
+        <div className="oculta-impressao">
           {comprasExibidas.map((c, i) => (
-            <div key={c.id} style={{ borderTop: i === 0 ? "none" : `1px solid ${COR.linha}` }}>
+            <div key={c.id}>
               {editandoId === c.id ? (
                 <div className="p-3 flex flex-col gap-2" style={{ background: COR.papelEscuro }}>
                   <input
@@ -2452,40 +2453,21 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
                   <OpcaoDividirCompra ativa={rascunho.dividir} onAtiva={(v) => setRascunho({ ...rascunho, dividir: v })} pessoas={rascunho.dividirCom} onPessoas={(v) => setRascunho({ ...rascunho, dividirCom: v })} nome={rascunho.nome} valor={rascunho.valor} negativo={rascunho.negativo || rascunho.antecipado} cor={corPrincipal} />
                   {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
                   <div className="flex gap-2 justify-end">
+                    <BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} texto="Excluir" onConfirmar={() => { excluir(editandoId); cancelarEdicao(); }} />
                     <button aria-label="Cancelar edição" onClick={cancelarEdicao} className="p-1.5 rounded-2xl" style={{ color: COR.tintaSuave }}><X size={16} /></button>
                     <button aria-label="Salvar edição" onClick={salvarEdicao} className="p-1.5 rounded-2xl text-white" style={{ background: corPrincipal }}><Check size={16} /></button>
                   </div>
                 </div>
               ) : (
-                <div className="px-4 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <LogoLancamento texto={dadosParcelamento(c).descricao} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-normal break-words">{dadosParcelamento(c).descricao}</p>
-                      {c.partesExibicao.length > 1 && <p className="text-xs mt-1" style={{ color: COR.tintaSuave }}>Compra dividida</p>}
-                      {dadosParcelamento(c).parcelada && <p className="text-xs mt-1" style={{ color: COR.tintaSuave }}>Parcela {dadosParcelamento(c).numero}/{dadosParcelamento(c).total}</p>}
-                      <div className="flex items-center gap-3 mt-2">
-                        <button type="button" aria-label={`Editar ${dadosParcelamento(c).descricao}`} onClick={() => iniciarEdicao(compras.find((original) => original.id === c.id) || c)} className="p-1" style={{ color: COR.tintaSuave }}><Pencil size={18} /></button>
-                        <BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} aviso={dadosParcelamento(c).parcelada ? (c.compartilhamentoId ? "Todas as parcelas de todas as pessoas" : "Todas as parcelas") : ""} onConfirmar={() => excluir(c.id)} />
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-2 max-w-[45%] text-right">
-                      <span className="fonte-mono text-sm font-normal whitespace-nowrap">{valorVisivel(c.valor)}</span>
-                      <div className="flex flex-col items-end gap-1 max-w-full">{c.partesExibicao.map((parte) => <span key={parte.id} className="text-xs font-normal px-3 py-1 rounded-full break-words max-w-full" style={{ background: ehPessoaAutomatica(parte.nome, pessoasAutomaticasDoCartao(cartao, pessoasAutomaticas)) ? corClara : COR.papelEscuro, color: ehPessoaAutomatica(parte.nome, pessoasAutomaticasDoCartao(cartao, pessoasAutomaticas)) ? corPrincipal : COR.tintaSuave }}>{parte.nome}</span>)}</div>
-                    </div>
-                  </div>
-                </div>
+                <LinhaInicial Icon={ICONES_LANCAMENTOS[categoriaIconeLancamento(dadosParcelamento(c).descricao, "", "compra")].Icon} titulo={dadosParcelamento(c).descricao}
+                  detalhe={[dadosParcelamento(c).parcelada && `parcela ${dadosParcelamento(c).numero} de ${dadosParcelamento(c).total}`, c.partesExibicao.length > 1 ? `dividido: ${c.partesExibicao.map((parte) => parte.nome).join(" e ")}` : c.nome].filter(Boolean).join(", ")}
+                  valor={c.valor} onClick={() => iniciarEdicao(compras.find((original) => original.id === c.partesExibicao[0].id))} />
               )}
             </div>
           ))}
         </div>
       )}
 
-      <div className="pt-2 oculta-impressao">
-        <button onClick={onPedirExclusao} className="w-full flex items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-semibold" style={{ background: COR.ouroClaro, color: COR.ouro, borderColor: "#BFDBFE" }}>
-          <Trash2 size={16} /> Excluir este cartão
-        </button>
-      </div>
     </div>
   );
 }
