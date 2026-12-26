@@ -572,8 +572,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
     if (!arrastandoRef.current) return;
     arrastandoRef.current = false;
     const LIMITE = 60;
-    if (arraste < -LIMITE && indiceAba < abas.length - 1) setAba(abas[indiceAba + 1]);
-    else if (arraste > LIMITE && indiceAba > 0) setAba(abas[indiceAba - 1]);
+    if (arraste < -LIMITE && aba === "inicio") setAba("cartoes");
+    else if (arraste > LIMITE && (aba === "cartoes" || aba.startsWith("cartao-"))) setAba(aba === "cartoes" ? "inicio" : "cartoes");
     setArraste(0);
   };
 
@@ -743,39 +743,10 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
       {/* cabeçalho */}
       <header style={{ background: COR.papel, top: 0 }} className="sticky z-[45] px-5 pt-7 pb-1 oculta-impressao">
         <div className="max-w-2xl mx-auto">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 flex items-center justify-center" style={{ background: aba === "perfil" ? "transparent" : COR.ouro, borderRadius: aba === "perfil" ? 0 : "50%" }}>
-                <Wallet size={aba === "perfil" ? 32 : 18} color={aba === "perfil" ? COR.ouro : "white"} fill={aba === "perfil" ? "#DBEAFE" : "none"} strokeWidth={2.5} />
-              </div>
-              <h1 className="fonte-display text-xl min-[360px]:text-2xl whitespace-nowrap" style={{ color: COR.tinta }}>Meu Caixa</h1>
-            </div>
-            <div className="relative flex items-center shrink-0" style={{ gap: 4 }}>
-              <CortinaCabecalho id="ferramentas-cabecalho" label="Ferramentas" Icon={LayoutGrid} aberto={painelCabecalho === "ferramentas"} onAlternar={() => setPainelCabecalho((atual) => atual === "ferramentas" ? null : "ferramentas")} onFechar={() => setPainelCabecalho(null)} setaDireita={82} largura="min(280px, calc(100vw - 96px))">
-                {[
-                  { nome: aba.startsWith("cartao-") ? "Adicionar compra" : "Adicionar despesa", Icon: aba.startsWith("cartao-") ? ShoppingCart : Receipt, acao: () => {
-                    if (aba.startsWith("cartao-")) ferramentasCartoesRef.current[aba]?.adicionar();
-                    else { setAba("despesas"); ferramentasDespesasRef.current?.adicionar(); }
-                  } },
-                  { nome: "Gerar imagem", Icon: IconeImagem, desabilitado: gerandoImagem, acao: () => {
-                    if (aba.startsWith("cartao-")) ferramentasCartoesRef.current[aba]?.exportar("imagem");
-                    else { setAba("despesas"); ferramentasDespesasRef.current?.exportar("imagem"); }
-                  } },
-                  { nome: "Gerar planilha (CSV)", Icon: FileDown, desabilitado: gerandoImagem, acao: () => {
-                    if (aba.startsWith("cartao-")) ferramentasCartoesRef.current[aba]?.exportar("planilha");
-                    else { setAba("despesas"); ferramentasDespesasRef.current?.exportar("planilha"); }
-                  } },
-                  ...(aba.startsWith("cartao-") ? [{ nome: "Resumo por pessoa", Icon: User, acao: () => ferramentasCartoesRef.current[aba]?.resumo() }] : []),
-                  { nome: "Calculadora", Icon: IconeCalculadora, acao: () => setMostrarCalculadora(true) },
-                ].map(({ nome, Icon, acao, desabilitado }) => <button key={nome} type="button" disabled={desabilitado} onClick={() => { setPainelCabecalho(null); acao(); }} className="w-full flex items-center gap-3 px-4 py-3 text-left text-sm font-bold disabled:opacity-40" style={{ color: COR.tinta, fontWeight: 700, fontSize: 14, lineHeight: "20px", padding: "12px 16px", borderBottom: `1px solid ${COR.linha}` }}><Icon size={20} className="shrink-0" color={COR.tintaSuave} /><span>{nome}</span></button>)}
-              </CortinaCabecalho>
-              <AvisosVencimentos aberto={painelCabecalho === "avisos"} onAlternar={() => setPainelCabecalho((atual) => atual === "avisos" ? null : "avisos")} onFechar={() => setPainelCabecalho(null)} despesas={despesas} cartoes={cartoes} pessoasAutomaticas={pessoasAutomaticas} pagamentosCartaoPagos={pagamentosCartaoPagos} onAbrir={(mes) => { setAtalhoDespesas({ filtro: "Pendentes", mes }); setAba("despesas"); setCartaoSelecionadoId(null); }} />
-              <button aria-label="Abrir perfil" onClick={() => setAba("perfil")} className="flex items-center justify-center shrink-0" style={{ padding: 4 }}>
-                {compartilhamento.membros.map((m, i) => <AvatarCompartilhado key={m.uid} membro={m} tamanho={aba === "perfil" ? 32 : TAMANHO_ICONE_CABECALHO} sobrepor={i > 0} />)}
-              </button>
-            </div>
-          </div>
-
+          <button type="button" aria-label={aba === "inicio" ? "Abrir perfil" : "Voltar à tela inicial"} onClick={() => { setCartaoSelecionadoId(null); setAba(aba === "inicio" ? "perfil" : "inicio"); }} className="flex items-center gap-3 mb-3">
+            <span className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: "#F3F4F6" }}><Wallet size={22} color="#4B5563" strokeWidth={1.8} /></span>
+            <span className="text-xl font-semibold" style={{ color: COR.tinta }}>Meu Caixa</span>
+          </button>
         </div>
       </header>
 
@@ -802,7 +773,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               pessoasAutomaticas={pessoasAutomaticas}
               primeiroNome={(usuario.displayName || usuario.email || "").split(/\s+/)[0]}
               pagamentosCartaoPagos={pagamentosCartaoPagos}
-              onAbrirDespesas={(filtro, mes) => { setAtalhoDespesas({ filtro, mes }); setAba("despesas"); setCartaoSelecionadoId(null); }}
+              onAbrirDespesas={(filtro, mes, editarId) => { setAtalhoDespesas({ filtro, mes, editarId }); setAba("despesas"); setCartaoSelecionadoId(null); }}
               onAdicionar={() => { setAba("despesas"); ferramentasDespesasRef.current?.adicionar(); }}
               onIrPara={(destino) => { const cartao = cartoes.find((c) => destino === `cartao-${c.id}`); if (cartao) setCartaoSelecionadoId(cartao.id); setAba(destino); }}
             />
@@ -832,12 +803,6 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} membros={compartilhamento.membros} uidDono={compartilhamento.uidDono} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
           </div>
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-xl font-bold" style={{ color: COR.tinta }}>Seus cartões</h2>
-                <p className="text-sm mt-1" style={{ color: COR.tintaSuave }}>Selecione um cartão para abrir a fatura.</p>
-              </div>
-            </div>
             {mostrarAddCartao ? (
               <form className="rounded-2xl border p-4 flex flex-col gap-4" style={{ borderColor: COR.linha, background: COR.cartao }} aria-label={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onSubmit={(e) => { e.preventDefault(); adicionarCartao(); }}>
                 <div className="flex items-center justify-between gap-3">
@@ -860,17 +825,15 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                   const corCard = identificarBancoCartao(c) === "nubank" ? "#820AD1" : (c.cor || COR.ouro);
                   const faturaMes = totalCartaoNoMes(c, mesFaturaCartoes, pessoasAutomaticas);
                   const aberto = cartaoOpcoesId === c.id;
-                  return <div key={c.id} className="rounded-2xl overflow-hidden" style={{ background: corCard, color: "#FFFFFF", boxShadow: `0 6px 16px ${corCard}33` }}>
-                    <div className="flex items-start">
-                      <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 text-left p-4">
-                        <IconeBanco cartao={c} tamanho={40} />
-                        <p className="mt-4 text-sm break-words" style={{ opacity: 0.9 }}>{c.nome}</p>
-                        <p className="text-2xl font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(faturaMes)}</p>
-                        <p className="text-xs mt-0.5" style={{ opacity: 0.85 }}>Fatura de {nomeDoMesCartao(mesFaturaCartoes)}</p>
+                  return <div key={c.id} className="rounded-2xl overflow-hidden border" style={{ background: "#FFFFFF", borderColor: "#E5E7EB" }}>
+                    <div className="flex items-center">
+                      <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 flex items-center gap-4 text-left p-5">
+                        <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: corCard }}><CreditCard size={22} color="#FFFFFF" strokeWidth={1.8} /></span>
+                        <span className="text-base break-words" style={{ color: COR.tinta }}>{c.nome}</span>
                       </button>
-                      <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={aberto} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: "#FFFFFF" }}><ChevronRight size={20} style={{ transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
+                      <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={aberto} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: "#6B7280" }}><ChevronRight size={20} style={{ transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
                     </div>
-                    {aberto && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ background: "rgba(0,0,0,0.2)" }}>
+                    {aberto && <div className="flex flex-wrap justify-end gap-2 p-2" style={{ background: corCard, color: "#FFFFFF" }}>
                       <button type="button" aria-label={`Editar ${c.nome}`} onClick={() => { setCartaoConfigurando(c); setNomeNovoCartao(c.nome); setDiaNovoCartao(String(diaVencimentoCartao(c) || "")); setMostrarAddCartao(true); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF" }}><Settings2 size={18} />Editar cartão</button>
                       <button type="button" aria-label={`Excluir ${c.nome}`} title={`Excluir ${c.nome}`} onClick={() => { setCartaoParaExcluir(c); setCartaoOpcoesId(null); }} className="flex items-center gap-2 p-2 rounded-lg text-sm font-semibold" style={{ color: "#FFFFFF", background: "rgba(255,255,255,0.18)" }}><Trash2 size={18} />Excluir cartão</button>
                     </div>}
@@ -897,6 +860,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                 onPedirExclusao={() => setCartaoParaExcluir(cartao)}
                 pessoasAutomaticas={pessoasAutomaticas}
               />
+              <button type="button" aria-label="Adicionar compra" onClick={() => ferramentasCartoesRef.current[`cartao-${cartao.id}`]?.adicionar()} className="mx-auto mt-5 w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: "#000" }}><Plus size={28} /></button>
             </div>
           ))}
         </div>
@@ -904,15 +868,11 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
 
       <nav aria-label="Navegação principal" className="fixed bottom-0 left-0 right-0 z-40 oculta-impressao" style={{ background: COR.cartao, borderTop: `1px solid ${COR.linha}`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
         <div className="max-w-2xl mx-auto flex justify-around py-2">
-          {[{ label: "Início", Icon: Home, ativo: aba === "inicio" || aba === "entradas", acao: () => setAba("inicio") },
-            { label: "Despesas", Icon: Wallet, ativo: aba === "despesas", acao: () => setAba("despesas") },
-            { label: "Cartões", Icon: CreditCard, ativo: aba === "cartoes" || aba.startsWith("cartao-"), acao: () => {
+          {[            { label: "Cartões", Icon: CreditCard, ativo: aba === "cartoes" || aba.startsWith("cartao-"), acao: () => {
               setCartaoOpcoesId(null); setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao("");
               setArraste(0);
               setAba("cartoes");
             } },
-            { label: "Gráficos", Icon: BarChart3, ativo: aba === "graficos", acao: () => setAba("graficos") },
-            { label: "Relatório", Icon: FileText, ativo: aba === "relatorio", acao: () => setAba("relatorio") }
           ].map(({ label, Icon, ativo, acao }) => (
             <button key={label} aria-current={ativo ? "page" : undefined} onClick={acao} type="button" className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] sm:text-xs font-semibold" style={{ color: ativo ? "#2563EB" : COR.tintaSuave, background: "transparent", minHeight: 48 }}>
               <Icon size={21} /><span>{label}</span>
@@ -1290,8 +1250,7 @@ function LinhaInicial({ Icon, titulo, detalhe, valor, onClick }) {
 
 function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDespesas, onAdicionar }) {
   const [mes, setMes] = useState(() => mesResumoInicial());
-  const [buscando, setBuscando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [fim] = useState(() => mesResumoInicial());
 
   const faturasDoMes = (chave) => cartoes.map((c) => {
     const porMes = { [chave]: c.compras.filter((compra) => chaveDoMes(compra.data) === chave) };
@@ -1302,8 +1261,7 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
 
   const nomeCurto = (chave) => MESES[Number(chave.slice(5, 7)) - 1].slice(0, 3).toLowerCase();
   const nomeLongo = (chave) => `${MESES[Number(chave.slice(5, 7)) - 1]} ${chave.slice(0, 4)}`;
-  const meses = [-5, -4, -3, -2, -1, 0].map((passo) => deslocarMesCompra(mes, passo).slice(0, 7));
-  const opcoes = Array.from({ length: 25 }, (_, i) => deslocarMesCompra(mes, i - 12).slice(0, 7));
+  const meses = [-5, -4, -3, -2, -1, 0].map((passo) => deslocarMesCompra(fim, passo).slice(0, 7));
   const totais = meses.map(totalDoMes);
   const maior = Math.max(...totais, 1);
   const pontos = totais.map((total, i) => [30 + i * 60, 130 - (total / maior) * 105]);
@@ -1313,28 +1271,17 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
     return `${caminho} C${xa + 30} ${ya} ${x - 30} ${y} ${x} ${y}`;
   }, "");
 
-  const termo = normalizarBusca(busca);
-  const linhas = despesasDoMes(mes).filter((d) => normalizarBusca(d.descricao).includes(termo));
-  const faturas = faturasDoMes(mes).filter((f) => normalizarBusca(f.cartao.nome).includes(termo));
+  const linhas = despesasDoMes(mes);
+  const faturas = faturasDoMes(mes);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-center gap-3">
-        <select aria-label="Mês" value={mes} onChange={(e) => setMes(e.target.value)} className="rounded-full border px-4 text-sm" style={{ borderColor: COR.tinta, color: COR.tinta, height: 44 }}>
-          {opcoes.map((chave) => <option key={chave} value={chave}>{nomeLongo(chave)}</option>)}
-        </select>
-        <button type="button" aria-label="Buscar despesa" aria-expanded={buscando} onClick={() => { setBuscando((v) => !v); setBusca(""); }} className="w-11 h-11 flex items-center justify-center">
-          <Search size={24} color={COR.tinta} strokeWidth={1.8} />
-        </button>
-      </div>
-      {buscando && <input autoFocus aria-label="Nome da despesa" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} />}
-
       <p className="fonte-mono text-center text-5xl" style={{ color: COR.tinta }}>{fmt(totalDoMes(mes))}</p>
 
       <div className="-mx-5">
         <svg viewBox="0 0 360 150" className="w-full" fill="none" aria-hidden="true">
           <path d={`${curva} L360 ${pontos[5][1]}`} stroke={COR.tinta} strokeWidth="2.5" />
-          <circle cx={pontos[5][0]} cy={pontos[5][1]} r="9" fill="white" stroke={COR.tinta} strokeWidth="2.5" />
+          <circle cx={pontos[Math.max(meses.indexOf(mes), 0)][0]} cy={pontos[Math.max(meses.indexOf(mes), 0)][1]} r="9" fill="white" stroke={COR.tinta} strokeWidth="2.5" />
         </svg>
         <div className="flex">
           {meses.map((chave, i) => <button key={chave} type="button" aria-label={`${nomeLongo(chave)}: ${fmt(totais[i])}`} onClick={() => setMes(chave)} className="flex-1 h-11 text-sm" style={{ color: chave === mes ? COR.tinta : COR.tintaSuave, fontWeight: chave === mes ? 700 : 400 }}>{nomeCurto(chave)}</button>)}
@@ -1342,9 +1289,9 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
       </div>
 
       <div className="divide-y">
-        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento)} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes)} />)}
+        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento)} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
         {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
-        {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>{termo ? "Nenhuma despesa com esse nome." : `Nenhuma despesa em ${nomeLongo(mes)}.`}</p>}
+        {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
       </div>
 
       <button type="button" aria-label="Adicionar despesa" onClick={onAdicionar} className="self-center w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: "#000" }}>
@@ -1658,6 +1605,8 @@ function DespesasTab({ ferramentasRef, onGerarRelatorio, atalho, despesas, onReg
     if (!atalho) return;
     setFiltro(atalho.filtro);
     setMesSelecionado(atalho.mes);
+    const alvo = despesas.find((d) => d.id === atalho.editarId);
+    if (alvo) iniciarEdicao(alvo);
   }, [atalho]);
   const [recorrente, setRecorrente] = useState(false);
   const [quantidadeMeses, setQuantidadeMeses] = useState("12");
