@@ -772,6 +772,8 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               pessoasAutomaticas={pessoasAutomaticas}
               primeiroNome={(usuario.displayName || usuario.email || "").split(/\s+/)[0]}
               pagamentosCartaoPagos={pagamentosCartaoPagos}
+              onPagarDespesa={(id) => setDespesas(despesas.map((d) => d.id === id ? { ...d, paga: !d.paga } : d))}
+              onPagarFatura={(chave) => setPagamentosCartaoPagos({ ...(pagamentosCartaoPagos || {}), [chave]: !pagamentosCartaoPagos?.[chave] })}
               onAbrirDespesas={(filtro, mes, editarId) => { setAtalhoDespesas({ filtro, mes, editarId }); setCartaoSelecionadoId(null); }}
               onAdicionar={() => ferramentasDespesasRef.current?.adicionar()}
               onIrPara={(destino) => { const cartao = cartoes.find((c) => destino === `cartao-${c.id}`); if (cartao) setCartaoSelecionadoId(cartao.id); setAba(destino); }}
@@ -827,7 +829,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
                   return <div key={c.id} className="rounded-2xl overflow-hidden border" style={{ background: "#FFFFFF", borderColor: "#E5E7EB" }}>
                     <div className="flex items-center">
                       <button type="button" aria-label={`Abrir fatura de ${c.nome}`} onClick={() => { setCartaoSelecionadoId(c.id); setAba(`cartao-${c.id}`); setCartaoOpcoesId(null); }} className="flex-1 min-w-0 flex items-center gap-4 text-left p-5">
-                        <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: corCard }}><CreditCard size={22} color="#FFFFFF" strokeWidth={1.8} /></span>
+                        <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#F3F4F6" }}><CreditCard size={22} color="#4B5563" strokeWidth={1.8} /></span>
                         <span className="text-base break-words" style={{ color: COR.tinta }}>{c.nome}</span>
                       </button>
                       <button type="button" aria-label={`Opções de ${c.nome}`} aria-expanded={aberto} onClick={() => setCartaoOpcoesId((atual) => atual === c.id ? null : c.id)} className="p-4 shrink-0" style={{ color: "#6B7280" }}><ChevronRight size={20} style={{ transform: aberto ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 150ms" }} /></button>
@@ -1116,7 +1118,7 @@ function PerfilTab({ compartilhamento, usuario, onExportar, onSair, temPendencia
     <div className="flex flex-col items-center text-center" style={{ gap: 6, paddingBottom: 10 }}>
       <AvatarCompartilhado membro={{ nome: usuario.displayName || usuario.email || 'Usuário', foto: usuario.photoURL }} tamanho={80} />
       <h2 className="font-semibold break-words" style={{ fontSize: 20 }}>{(usuario.displayName || 'Usuário').split(/\s+/)[0]}</h2>
-      <p className="break-all" style={{ fontSize: 13, color: '#6B7280' }}>{usuario.email} · Conectado com Google</p>
+      <span className="inline-flex items-center gap-2 rounded-full whitespace-nowrap" style={{ marginTop: 6, padding: '10px 18px', background: '#F2F2F2', color: '#1F1F1F', fontSize: 14, fontWeight: 500 }}><MarcaGooglePerfil />Conectado com Google</span>
     </div>
     <PainelCompartilhamento conta={compartilhamento} usuario={usuario} bloqueado={temPendencias} />
     <button type="button" onClick={onExportar} className="perfil-linha"><span className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: '#F3F4F6' }}><Download size={22} /></span><span className="flex-1">Exportar meus dados</span><ChevronRight size={20} /></button>
@@ -1239,22 +1241,28 @@ function iconeDaTelaInicial(despesa) {
   return ICONES_LANCAMENTOS[categoriaIconeLancamento(despesa.descricao, despesa.categoria, "despesa")].Icon;
 }
 
-function LinhaInicial({ Icon, titulo, detalhe, valor, onClick }) {
+function LinhaInicial({ Icon, titulo, detalhe, valor, onClick, paga, onPagar }) {
+  const corTexto = paga ? COR.tintaSuave : COR.tinta;
   return (
-    <button type="button" onClick={onClick} className="w-full flex items-center gap-4 py-3 text-left">
+    <div className="flex items-center gap-1">
+    <button type="button" onClick={onClick} className="flex-1 min-w-0 flex items-center gap-4 py-3 text-left">
       <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#F3F4F6" }}>
         <Icon size={22} color="#4B5563" strokeWidth={1.8} aria-hidden="true" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-base break-words" style={{ color: COR.tinta }}>{titulo}</span>
-        <span className="block text-xs mt-0.5" style={{ color: COR.tintaSuave }}>{detalhe}</span>
+        <span className="block text-base break-words" style={{ color: corTexto }}>{titulo}</span>
+        <span className="block text-xs mt-0.5" style={{ color: COR.tintaSuave }}>{paga ? "Paga" : detalhe}</span>
       </span>
-      <span className="fonte-mono text-base shrink-0" style={{ color: COR.tinta }}>{fmt(valor)}</span>
+      <span className="fonte-mono text-base shrink-0" style={{ color: corTexto }}>{fmt(valor)}</span>
     </button>
+    {onPagar && <button type="button" aria-pressed={!!paga} aria-label={paga ? "Marcar como pendente" : "Marcar como paga"} onClick={onPagar} className="w-11 h-11 shrink-0 flex items-center justify-center">
+      <span className="w-[26px] h-[26px] rounded-full flex items-center justify-center text-sm" style={{ border: `2px solid ${paga ? "#000" : "#D1D5DB"}`, background: paga ? "#000" : "#FFF", color: "#FFF" }}>{paga ? "✓" : ""}</span>
+    </button>}
+    </div>
   );
 }
 
-function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDespesas, onAdicionar }) {
+function InicioTab({ despesas, cartoes, pessoasAutomaticas, pagamentosCartaoPagos, onPagarDespesa, onPagarFatura, onIrPara, onAbrirDespesas, onAdicionar }) {
   const [mes, setMes] = useState(() => mesResumoInicial());
   const [fim] = useState(() => mesResumoInicial());
 
@@ -1286,6 +1294,8 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
 
   const linhas = despesasDoMes(mes);
   const faturas = faturasDoMes(mes);
+  const faturaPaga = (id) => !!pagamentosCartaoPagos?.[`${id}-${mes}`];
+  const totalPago = linhas.filter((d) => d.paga).reduce((s, d) => s + d.valor, 0) + faturas.filter((f) => faturaPaga(f.cartao.id)).reduce((s, f) => s + f.total, 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -1303,9 +1313,13 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, onIrPara, onAbrirDes
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3">
+        {[["Pago", totalPago], ["Falta pagar", Math.max(totalDoMes(mes) - totalPago, 0)]].map(([rotulo, valor]) => <div key={rotulo} className="rounded-2xl p-3 min-w-0" style={{ background: "#F3F4F6" }}><span className="block text-xs" style={{ color: "#4B5563" }}>{rotulo}</span><span className="fonte-mono block text-lg" style={{ color: COR.tinta }}>{fmt(valor)}</span></div>)}
+      </div>
+
       <div className="divide-y">
-        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
-        {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
+        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} paga={d.paga} onPagar={() => onPagarDespesa(d.id)} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
+        {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} paga={faturaPaga(cartao.id)} onPagar={() => onPagarFatura(`${cartao.id}-${mes}`)} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
         {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
       </div>
     </div>
@@ -2235,7 +2249,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
       <div className="relative flex items-center justify-center oculta-impressao">
         <button type="button" aria-label="Voltar aos cartões" onClick={onVoltar} className="absolute -left-3 w-11 h-11 text-3xl" style={{ color: COR.tinta }}>‹</button>
         <h2 className="flex items-center gap-2 rounded-full px-5 py-2 text-base font-semibold max-w-[75%] break-words" style={{ background: "#F3F4F6", color: COR.tinta }}>
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: identificarBancoCartao(cartao) === "nubank" ? "#820AD1" : (corPrincipal || COR.ouro) }} />{nomeCartao}
+          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: "#4B5563" }} />{nomeCartao}
         </h2>
       </div>
 
