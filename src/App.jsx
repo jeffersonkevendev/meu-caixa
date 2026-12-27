@@ -804,23 +804,18 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
             <RelatorioTab despesas={despesas} cartoes={cartoes} nomeUsuario={nomeDoUsuario} membros={compartilhamento.membros} uidDono={compartilhamento.uidDono} relatorioPagos={pagamentosCartaoPagos || {}} onAtualizarRelatorioPagos={setPagamentosCartaoPagos} />
           </div>
           <div className="max-w-2xl mx-auto px-5 pt-6 pb-28 w-full shrink-0 oculta-impressao">
-            {mostrarAddCartao ? (
-              <form className="rounded-2xl border p-4 flex flex-col gap-4" style={{ borderColor: COR.linha, background: COR.cartao }} aria-label={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onSubmit={(e) => { e.preventDefault(); adicionarCartao(); }}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <button type="button" aria-label="Voltar à lista de cartões" onClick={() => { setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao(""); }} className="p-1 -ml-1"><ArrowLeft size={20} /></button>
-                    <h3 className="text-base font-semibold" style={{ color: COR.tinta }}>{cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"}</h3>
-                  </div>
-                </div>
+            {mostrarAddCartao && (
+              <JanelaFerramentaCartao titulo={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onFechar={() => { setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao(""); }}>
+              <form className="flex flex-col gap-4" aria-label={cartaoConfigurando ? "Editar cartão" : "Adicionar cartão"} onSubmit={(e) => { e.preventDefault(); adicionarCartao(); }}>
                 <Campo label="Nome do cartão"><input autoFocus required value={nomeNovoCartao} onChange={(e) => setNomeNovoCartao(e.target.value)} placeholder="Ex: Cartão Inter" className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
                 <Campo label="Dia de vencimento"><select className={inputBase + " w-full"} value={diaNovoCartao} onChange={(e) => setDiaNovoCartao(e.target.value)} style={{ borderColor: COR.linha }}><option value="">{identificarBancoCartao({ nome: nomeNovoCartao }) === "nubank" ? "Dia 08 (padrão Nubank)" : "Não informado"}</option>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={String(i + 1)}>Dia {String(i + 1).padStart(2, "0")}</option>)}</select></Campo>
-                <p className="text-xs" style={{ color: COR.tintaSuave }}>Nos meses mais curtos, será usado o último dia do mês.</p>
-                <div className="flex gap-2 justify-end">
-                  <button type="button" onClick={() => { setMostrarAddCartao(false); setCartaoConfigurando(null); setNomeNovoCartao(""); setDiaNovoCartao(""); }} className="px-4 py-3 rounded-xl text-sm font-semibold" style={{ color: COR.tintaSuave }}>Cancelar</button>
+                <div className="flex">
                   <button type="submit" disabled={!nomeNovoCartao.trim()} className="px-4 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40" style={{ background: COR.ouro }}>{cartaoConfigurando ? "Salvar" : "Adicionar"}</button>
                 </div>
               </form>
-            ) : (
+              </JanelaFerramentaCartao>
+            )}
+            {(
               <div className="flex flex-col gap-3">
                 {cartoes.map((c) => {
                   const corCard = identificarBancoCartao(c) === "nubank" ? "#820AD1" : (c.cor || COR.ouro);
@@ -1318,8 +1313,13 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, pagamentosCartaoPago
       </div>
 
       <div className="divide-y">
-        {linhas.map((d) => <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} paga={d.paga} onPagar={() => onPagarDespesa(d.id)} onClick={() => onAbrirDespesas("Todas", mes, d.id)} />)}
-        {faturas.map(({ cartao, total }) => <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe="Fatura do cartão" valor={total} paga={faturaPaga(cartao.id)} onPagar={() => onPagarFatura(`${cartao.id}-${mes}`)} onClick={() => onIrPara(`cartao-${cartao.id}`)} />)}
+        {[
+          ...linhas.map((d) => ({ data: d.vencimento, el: <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} paga={d.paga} onPagar={() => onPagarDespesa(d.id)} onClick={() => onAbrirDespesas("Todas", mes, d.id)} /> })),
+          ...faturas.map(({ cartao, total }) => {
+            const data = dataVencimentoCartao(cartao, mes);
+            return { data: data || "9999", el: <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe={data ? textoVencimento(data).replace(/^Venc(e|eu) (em )?/i, "") : ""} valor={total} paga={faturaPaga(cartao.id)} onPagar={() => onPagarFatura(`${cartao.id}-${mes}`)} onClick={() => onIrPara(`cartao-${cartao.id}`)} /> };
+          }),
+        ].sort((a, b) => a.data.localeCompare(b.data)).map((item) => item.el)}
         {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
       </div>
     </div>
@@ -1840,39 +1840,37 @@ function DespesasTab({ ferramentasRef, onGerarRelatorio, atalho, despesas, onReg
         </div>
       )}
 
-      {editandoId && rascunho && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Editar despesa" className="fixed inset-0 z-50 flex items-center justify-center p-5 oculta-impressao" style={{ background: "rgba(15,23,42,0.4)", fontFamily: "'Inter', ui-sans-serif, system-ui", color: COR.tinta }} onClick={cancelarEdicao} onKeyDown={(e) => { if (e.key === "Escape") cancelarEdicao(); }}>
-          <div className="w-full max-w-sm rounded-2xl p-5 flex flex-col gap-4 overflow-y-auto" style={{ background: COR.cartao, maxHeight: "85vh" }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center"><h2 className="text-lg font-bold">Editar despesa</h2><button type="button" aria-label="Fechar edição" onClick={cancelarEdicao} className="p-2"><X size={20} /></button></div>
-            <Campo label="Nome da despesa"><input autoFocus value={rascunho.descricao} onChange={(e) => setRascunho({ ...rascunho, descricao: e.target.value })} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
-            <Campo label="Valor (R$)"><input inputMode="numeric" value={rascunho.valor} onChange={(e) => setRascunho({ ...rascunho, valor: formatarValorDigitado(e.target.value) })} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
-            <Campo label="Vencimento"><input type="date" value={rascunho.vencimento} onChange={(e) => setRascunho({ ...rascunho, vencimento: e.target.value })} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo>
-            <Campo label="Categoria"><select value={rascunho.categoria} onChange={(e) => setRascunho({ ...rascunho, categoria: e.target.value })} className={inputBase + " w-full"} style={{ borderColor: COR.linha }}>{CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}</select></Campo>
-            {!rascunho.recorrenciaGrupoId && <>
-              <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}><input type="checkbox" checked={repetirNaEdicao} onChange={(e) => { setRepetirNaEdicao(e.target.checked); setErroNaEdicao(""); }} style={{ accentColor: COR.ouro, minHeight: 16 }} />Repetir mensalmente</label>
-              {repetirNaEdicao && <><Campo label="Quantidade de meses"><input type="number" min="1" max="120" step="1" value={mesesNaEdicao} onChange={(e) => setMesesNaEdicao(e.target.value)} className={inputBase + " w-full"} style={{ borderColor: COR.linha }} /></Campo><p className="text-xs" style={{ color: COR.tintaSuave }}>Inclui o mês desta despesa. As próximas repetições serão criadas como pendentes, com o mesmo valor e dia de vencimento.</p></>}
+      {editandoId && rascunho && (
+        <JanelaFerramentaCartao titulo="Editar despesa" onFechar={cancelarEdicao}>
+          <FormularioPassos key={editandoId} onSalvar={salvarEdicao} passos={[
+            { titulo: "Qual é a despesa?", valido: !!rascunho.descricao.trim(), conteudo: <input autoFocus className={inputBase} aria-label="Descrição" value={rascunho.descricao} onChange={(e) => setRascunho({ ...rascunho, descricao: e.target.value })} /> },
+            { titulo: "Qual é o valor?", valido: valorMascaradoParaNumero(rascunho.valor) > 0, conteudo: <input autoFocus className={inputBase} aria-label="Valor" inputMode="numeric" value={rascunho.valor} onChange={(e) => setRascunho({ ...rascunho, valor: formatarValorDigitado(e.target.value) })} /> },
+            { titulo: "Quando vence?", valido: !!rascunho.vencimento, conteudo: <input autoFocus className={inputBase} aria-label="Vencimento" type="date" value={rascunho.vencimento} onChange={(e) => setRascunho({ ...rascunho, vencimento: e.target.value })} /> },
+            ...(rascunho.recorrenciaGrupoId ? [] : [{ titulo: "Repetir mensalmente?", valido: !repetirNaEdicao || Number(mesesNaEdicao) >= 1, conteudo: <>
+              <div className="grid grid-cols-2 gap-3"><Balao ativo={repetirNaEdicao} onClick={() => setRepetirNaEdicao(true)}>Sim</Balao><Balao ativo={!repetirNaEdicao} onClick={() => setRepetirNaEdicao(false)}>Não</Balao></div>
+              {repetirNaEdicao && <Campo label="Por quantos meses?"><input type="number" min="1" max="120" className={inputBase} value={mesesNaEdicao} onChange={(e) => setMesesNaEdicao(e.target.value)} /></Campo>}
               {erroNaEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroNaEdicao}</p>}
-            </>}
-            <button type="button" onClick={() => { onAtualizarDespesas(despesas.map((d) => d.id === editandoId ? { ...d, paga: !d.paga } : d)); cancelarEdicao(); }} className="text-sm font-semibold rounded-xl p-3 text-white" style={{ background: "#000" }}>{despesas.find((d) => d.id === editandoId)?.paga ? "Marcar como pendente" : "Marcar como paga"}</button>
-            {rascunho.recorrenciaGrupoId && <button type="button" onClick={() => setConfirmarAcao("parar")} className="text-sm font-semibold p-3 rounded-xl text-left" style={{ background: COR.papelEscuro, color: COR.vermelho }}>Parar repetições</button>}
-            <button type="button" onClick={() => setConfirmarAcao("excluir")} className="flex items-center gap-2 text-sm font-semibold" style={{ color: COR.vermelho }}><Trash2 size={18} />Excluir despesa</button>
-            {confirmarAcao && <div className="rounded-xl p-3 flex flex-col gap-2" style={{ background: "#FEF2F2" }}>
-              <p className="text-sm">{confirmarAcao === "parar" ? "Parar as próximas repetições? Esta despesa será mantida." : "Excluir esta despesa?"}</p>
-              <div className="flex gap-3 justify-end"><button type="button" onClick={() => setConfirmarAcao(null)} className="text-sm p-2">Voltar</button><button type="button" onClick={() => {
-                if (confirmarAcao === "excluir") excluir(editandoId);
-                else {
-                  const original = despesas.find((d) => d.id === editandoId);
-                  const futuras = despesas.filter((d) => d.recorrenciaGrupoId === original.recorrenciaGrupoId && d.vencimento > original.vencimento);
-                  const ids = new Set(futuras.map((d) => d.id));
-                  if (futuras.length) onRegistrarExclusao?.(futuras);
-                  onAtualizarDespesas(despesas.filter((d) => !ids.has(d.id)));
-                }
-                cancelarEdicao();
-              }} className="text-sm font-semibold p-2" style={{ color: COR.vermelho }}>Confirmar</button></div>
-            </div>}
-            <div className="flex justify-end gap-2"><button type="button" onClick={cancelarEdicao} className="text-sm font-semibold px-4 py-3" style={{ color: COR.tintaSuave }}>Cancelar</button><button type="button" disabled={!rascunho.descricao.trim() || !rascunho.vencimento || !(valorMascaradoParaNumero(rascunho.valor) > 0)} onClick={salvarEdicao} className="text-sm font-semibold rounded-xl px-4 py-3 text-white disabled:opacity-40" style={{ background: COR.ouro }}>Salvar</button></div>
-          </div>
-        </div>, document.body
+            </> }]),
+          ]} />
+          {confirmarAcao ? <div className="flex items-center justify-center gap-3 mt-3">
+            <span className="text-sm">{confirmarAcao === "parar" ? "Parar as próximas repetições?" : "Excluir esta despesa?"}</span>
+            <button type="button" onClick={() => setConfirmarAcao(null)} className="text-sm p-3">Não</button>
+            <button type="button" className="text-sm font-semibold p-3" style={{ color: COR.vermelho }} onClick={() => {
+              if (confirmarAcao === "excluir") excluir(editandoId);
+              else {
+                const original = despesas.find((d) => d.id === editandoId);
+                const futuras = despesas.filter((d) => d.recorrenciaGrupoId === original.recorrenciaGrupoId && d.vencimento > original.vencimento);
+                const ids = new Set(futuras.map((d) => d.id));
+                if (futuras.length) onRegistrarExclusao?.(futuras);
+                onAtualizarDespesas(despesas.filter((d) => !ids.has(d.id)));
+              }
+              cancelarEdicao();
+            }}>Sim</button>
+          </div> : <div className="flex justify-center gap-4 mt-3">
+            <button type="button" className="text-sm font-semibold p-3" style={{ color: COR.vermelho }} onClick={() => setConfirmarAcao("excluir")}>Excluir despesa</button>
+            {rascunho.recorrenciaGrupoId && <button type="button" className="text-sm font-semibold p-3" style={{ color: COR.vermelho }} onClick={() => setConfirmarAcao("parar")}>Parar repetições</button>}
+          </div>}
+        </JanelaFerramentaCartao>
       )}
 
     </div>
@@ -2210,7 +2208,15 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
   const salvarEdicao = () => {
     setErroEdicao("");
     try {
-      const atualizadas = editarCompraComDivisao(compras, editandoId, rascunho);
+      const alvo = compras.find((x) => x.id === editandoId);
+      const posicao = compras.findIndex((x) => x.id === editandoId || (alvo?.compartilhamentoId && x.compartilhamentoId === alvo.compartilhamentoId));
+      const chaveDe = (x) => {
+        const porId = compras.findIndex((o) => o.id === x.id);
+        if (porId >= 0) return porId;
+        const porParcela = x.parcelaGrupoId ? compras.findIndex((o) => o.parcelaGrupoId === x.parcelaGrupoId && o.data === x.data) : -1;
+        return porParcela >= 0 ? porParcela : posicao;
+      };
+      const atualizadas = editarCompraComDivisao(compras, editandoId, rascunho).slice().sort((x, y) => chaveDe(x) - chaveDe(y));
       onAtualizarCompras(atualizadas);
       setMesSelecionado(rascunho.mes);
       setEditandoId(null);
@@ -2319,64 +2325,36 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
         <div className="oculta-impressao">
           {comprasExibidas.map((c, i) => (
             <div key={c.id}>
-              {editandoId === c.id ? (
-                <div className="p-3 flex flex-col gap-2" style={{ background: COR.papelEscuro }}>
-                  <input
-                    className={inputBase} style={{ borderColor: COR.linha }}
-                    value={rascunho.nome}
-                    onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })}
-                  />
-                  <input
-                    className={inputBase} style={{ borderColor: COR.linha }}
-                    value={rascunho.compra}
-                    onChange={(e) => setRascunho({ ...rascunho, compra: e.target.value })}
-                  />
-                  <input
-                    className={inputBase} style={{ borderColor: COR.linha }}
-                    type="month"
-                    value={rascunho.mes}
-                    onChange={(e) => setRascunho({ ...rascunho, mes: e.target.value })}
-                  />
-                  <input
-                    className={inputBase} style={{ borderColor: COR.linha }}
-                    type="text" inputMode="numeric"
-                    value={rascunho.valor}
-                    onChange={(e) => setRascunho({ ...rascunho, valor: formatarValorDigitado(e.target.value) })}
-                  />
-                  <CampoClassificacao value={rascunho.grupoOrcamento} onChange={(grupo) => setRascunho({ ...rascunho, grupoOrcamento: grupo })} />
-                  <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
-                    <input
-                      type="checkbox"
-                      checked={!!rascunho.negativo}
-                      onChange={(e) => setRascunho({ ...rascunho, negativo: e.target.checked, antecipado: e.target.checked ? false : rascunho.antecipado })}
-                      className="w-4 h-4"
-                      style={{ accentColor: corPrincipal }}
-                    />
-                    Estorno
-                  </label>
-                  <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}><input type="checkbox" checked={!!rascunho.antecipado} onChange={(e) => setRascunho({ ...rascunho, antecipado: e.target.checked, negativo: e.target.checked ? false : rascunho.negativo })} className="w-4 h-4" style={{ accentColor: corPrincipal }} />Pagamento antecipado</label>
-                  <label className="flex items-center gap-2 text-sm font-medium" style={{ color: COR.tintaSuave }}>
-                    <input type="checkbox" checked={!!rascunho.parcelada} onChange={(e) => setRascunho({ ...rascunho, parcelada: e.target.checked })} className="w-4 h-4" style={{ accentColor: corPrincipal }} />
-                    Compra parcelada
-                  </label>
-                  {rascunho.parcelada && <>
-                    <Campo label="Em qual parcela ela está agora"><input className={inputBase} style={{ borderColor: COR.linha }} type="number" min="1" max="120" step="1" value={rascunho.parcelaAtual} onChange={(e) => setRascunho({ ...rascunho, parcelaAtual: e.target.value })} /></Campo>
-                    <Campo label="Total de parcelas"><input className={inputBase} style={{ borderColor: COR.linha }} type="number" min="1" max="120" step="1" value={rascunho.totalParcelas} onChange={(e) => setRascunho({ ...rascunho, totalParcelas: e.target.value })} /></Campo>
-                    <p className="text-xs" style={{ color: COR.tintaSuave }}>O valor informado é o de cada parcela. Ao salvar, esta e as próximas parcelas serão atualizadas, uma por mês. As anteriores serão mantidas.</p>
-                  </>}
-                  {!rascunho.parcelada && dadosParcelamento(c).parcelada && <p className="text-xs" style={{ color: COR.tintaSuave }}>Ao salvar sem parcelamento, esta compra terá apenas um lançamento. As próximas parcelas serão removidas; as anteriores serão mantidas.</p>}
-                  <OpcaoDividirCompra ativa={rascunho.dividir} onAtiva={(v) => setRascunho({ ...rascunho, dividir: v })} pessoas={rascunho.dividirCom} onPessoas={(v) => setRascunho({ ...rascunho, dividirCom: v })} nome={rascunho.nome} valor={rascunho.valor} negativo={rascunho.negativo || rascunho.antecipado} cor={corPrincipal} />
-                  {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
-                  <div className="flex gap-2 justify-end">
-                    <BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} texto="Excluir" onConfirmar={() => { excluir(editandoId); cancelarEdicao(); }} />
-                    <button aria-label="Cancelar edição" onClick={cancelarEdicao} className="p-1.5 rounded-2xl" style={{ color: COR.tintaSuave }}><X size={16} /></button>
-                    <button aria-label="Salvar edição" onClick={salvarEdicao} className="p-1.5 rounded-2xl text-white" style={{ background: corPrincipal }}><Check size={16} /></button>
-                  </div>
-                </div>
-              ) : (
                 <LinhaInicial Icon={ICONES_LANCAMENTOS[categoriaIconeLancamento(dadosParcelamento(c).descricao, "", "compra")].Icon} titulo={<>{dadosParcelamento(c).descricao}{dadosParcelamento(c).parcelada && <span className="text-xs ml-2 whitespace-nowrap" style={{ color: COR.tintaSuave }}>{dadosParcelamento(c).numero}/{dadosParcelamento(c).total}</span>}</>}
-                  detalhe={c.partesExibicao.length > 1 ? `dividido: ${c.partesExibicao.map((parte) => parte.nome).join(" e ")}` : c.nome}
+                  detalhe={c.partesExibicao.length > 1 ? `${c.partesExibicao.map((parte) => parte.nome).join(" e ")}` : c.nome}
                   valor={c.valor} onClick={() => iniciarEdicao(compras.find((original) => original.id === c.partesExibicao[0].id))} />
+              {editandoId === c.id && rascunho && (
+                <JanelaFerramentaCartao titulo="Editar compra" onFechar={cancelarEdicao}>
+                  <FormularioPassos onSalvar={salvarEdicao} passos={[
+                    { titulo: "Quem comprou?", valido: !!rascunho.nome.trim(), conteudo: <input autoFocus className={inputBase} aria-label="Nome de quem comprou" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} /> },
+                    { titulo: "O que foi comprado?", valido: !!rascunho.compra.trim(), conteudo: <input autoFocus className={inputBase} aria-label="Compra" value={rascunho.compra} onChange={(e) => setRascunho({ ...rascunho, compra: e.target.value })} /> },
+                    { titulo: "Qual é o valor?", valido: valorMascaradoParaNumero(rascunho.valor) > 0, conteudo: <input autoFocus className={inputBase} aria-label="Valor" inputMode="numeric" value={rascunho.valor} onChange={(e) => setRascunho({ ...rascunho, valor: formatarValorDigitado(e.target.value) })} /> },
+                    { titulo: "De qual mês?", valido: !!rascunho.mes, conteudo: <input autoFocus className={inputBase} aria-label="Mês" type="month" value={rascunho.mes} onChange={(e) => setRascunho({ ...rascunho, mes: e.target.value })} /> },
+                    { titulo: "Alguma opção?", valido: true, conteudo: <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Balao ativo={!!rascunho.negativo} onClick={() => setRascunho({ ...rascunho, negativo: !rascunho.negativo, antecipado: false })}>Estorno</Balao>
+                        <Balao ativo={!!rascunho.antecipado} onClick={() => setRascunho({ ...rascunho, antecipado: !rascunho.antecipado, negativo: false })}>Pagamento antecipado</Balao>
+                        <Balao ativo={!!rascunho.parcelada} onClick={() => setRascunho({ ...rascunho, parcelada: !rascunho.parcelada, parcelaAtual: rascunho.parcelaAtual || "1" })}>Compra parcelada</Balao>
+                        <Balao ativo={!!rascunho.dividir} onClick={() => setRascunho({ ...rascunho, dividir: !rascunho.dividir })}>Dividir conta</Balao>
+                      </div>
+                      {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
+                    </> },
+                    ...(rascunho.parcelada ? [{ titulo: "Quantas parcelas?", valido: Number(rascunho.totalParcelas) >= 1 && Number(rascunho.totalParcelas) <= 120, conteudo: <>
+                      <input type="number" min="1" max="120" autoFocus className={inputBase} aria-label="Quantidade de parcelas" value={rascunho.totalParcelas} onChange={(e) => setRascunho({ ...rascunho, totalParcelas: e.target.value })} />
+                      {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
+                    </> }] : []),
+                    ...(rascunho.dividir ? [{ titulo: "Dividir com quem?", valido: true, conteudo: <>
+                      <OpcaoDividirCompra enxuta ativa={rascunho.dividir} onAtiva={(v) => setRascunho({ ...rascunho, dividir: v })} pessoas={rascunho.dividirCom} onPessoas={(v) => setRascunho({ ...rascunho, dividirCom: v })} nome={rascunho.nome} valor={rascunho.valor} negativo={rascunho.negativo || rascunho.antecipado} cor="#000000" />
+                      {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
+                    </> }] : []),
+                  ]} />
+                  <div className="flex justify-center mt-3"><BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} texto="Excluir" onConfirmar={() => { excluir(editandoId); cancelarEdicao(); }} /></div>
+                </JanelaFerramentaCartao>
               )}
             </div>
           ))}
