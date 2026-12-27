@@ -2353,7 +2353,7 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
                       {erroEdicao && <p role="alert" className="text-sm" style={{ color: COR.vermelho }}>{erroEdicao}</p>}
                     </> }] : []),
                   ]} />
-                  <div className="flex justify-center mt-3"><BotaoExcluirConfirmar descricao={dadosParcelamento(c).parcelada ? "Excluir todas as parcelas desta compra" : "Excluir compra"} texto="Excluir" onConfirmar={() => { excluir(editandoId); cancelarEdicao(); }} /></div>
+                  <ExclusaoCompra parcelada={dadosParcelamento(c).parcelada} onConfirmar={() => { excluir(editandoId); cancelarEdicao(); }} />
                 </JanelaFerramentaCartao>
               )}
             </div>
@@ -2574,6 +2574,20 @@ function FormularioPassos({ passos, onSalvar }) {
         <button type="submit" disabled={!passo.valido} className="flex-1 text-base font-semibold text-white disabled:opacity-40">{ultimo ? "Salvar" : "Próximo"}</button>
       </div>
     </form>
+  );
+}
+
+function ExclusaoCompra({ parcelada, onConfirmar }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const link = "text-sm font-semibold p-3";
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
+      {confirmando ? <>
+        <span className="text-sm">{parcelada ? "Excluir todas as parcelas?" : "Excluir esta compra?"}</span>
+        <button type="button" onClick={() => setConfirmando(false)} className="text-sm p-3">Não</button>
+        <button type="button" onClick={onConfirmar} className={link} style={{ color: COR.vermelho }}>Sim</button>
+      </> : <button type="button" onClick={() => setConfirmando(true)} className={link} style={{ color: COR.vermelho }}>Excluir compra</button>}
+    </div>
   );
 }
 
