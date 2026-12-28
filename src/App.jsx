@@ -329,19 +329,15 @@ function TelaErroNuvem({ mensagem, temPendencias, salvando, tentarNovamente, onE
 
 // -------- tela de carregamento --------
 function TelaCarregando() {
+  // Mesma imagem da abertura do sistema, para parecer uma tela só
   return (
-    <div role="status" aria-label="Carregando" className="min-h-screen w-full flex flex-col items-center justify-center gap-5" style={{ background: "#FFFFFF" }}>
-      <svg width="240" height="200" viewBox="0 0 240 200" aria-hidden="true" stroke="#000" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
-        <circle cx="120" cy="102" r="92" fill="#F3F4F6" stroke="none" />
-        <g transform="rotate(-10 108 70)"><rect x="62" y="38" width="96" height="62" rx="10" fill="#820AD1" /><path d="M74 56h20" stroke="#fff" /></g>
-        <rect x="52" y="76" width="136" height="90" rx="16" fill="#fff" />
-        <path d="M188 104h-36a17 17 0 0 0 0 34h36" fill="#fff" />
-        <circle cx="155" cy="121" r="4" fill="#000" />
-        <circle cx="196" cy="52" r="17" fill="#fff" /><path d="M196 44v16" />
-        <circle cx="52" cy="164" r="20" fill="#fff" /><path d="M52 155v18" />
-      </svg>
-      <p className="text-xl font-semibold" style={{ color: "#000" }}>Meu Caixa</p>
-      <span className="block w-32 h-1 rounded-full overflow-hidden" style={{ background: "#EEEEEE" }}><span className="block h-1 w-1/2 rounded-full animate-pulse" style={{ background: "#000" }} /></span>
+    <div role="status" aria-label="Carregando" className="fixed inset-0 flex items-center justify-center" style={{ background: "#F8F9FC" }}>
+      <div className="flex items-center justify-center overflow-hidden" style={{ width: 240, height: 240, borderRadius: 60, background: "#FFFFFF" }}>
+        <svg viewBox="-9 -9 42 42" width="286" height="286" className="shrink-0" fill="none" stroke="#000000" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+        </svg>
+      </div>
     </div>
   );
 }
