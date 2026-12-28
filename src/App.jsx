@@ -329,15 +329,10 @@ function TelaErroNuvem({ mensagem, temPendencias, salvando, tentarNovamente, onE
 
 // -------- tela de carregamento --------
 function TelaCarregando() {
-  // Mesma imagem da abertura do sistema, para parecer uma tela só
+  // Só a animação: a única imagem de abertura é a do sistema
   return (
     <div role="status" aria-label="Carregando" className="fixed inset-0 flex items-center justify-center" style={{ background: "#F8F9FC" }}>
-      <div className="flex items-center justify-center overflow-hidden" style={{ width: 240, height: 240, borderRadius: 60, background: "#FFFFFF" }}>
-        <svg viewBox="-9 -9 42 42" width="286" height="286" className="shrink-0" fill="none" stroke="#000000" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-        </svg>
-      </div>
+      <span className="w-10 h-10 rounded-full animate-spin" style={{ border: "4px solid #E5E7EB", borderTopColor: "#000000" }} />
     </div>
   );
 }
