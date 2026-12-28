@@ -2276,6 +2276,8 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
       </div>}
 
 
+
+
       {mostrarResumoPessoas && <ResumoPessoas cartao={cartao} mes={mesSelecionado} primeiroNomeUsuario={primeiroNomeUsuario} ocultarValores={ocultarValores} onFechar={() => setMostrarResumoPessoas(false)} onAtualizarRecebimentos={onAtualizarRecebimentos} onVerCompras={(nome) => { setBuscaCompra(nome); setMostrarResumoPessoas(false); }} />}
       {ferramenta === "adicionar" && (
         <JanelaFerramentaCartao titulo="Adicionar compra" onFechar={() => { setMostrarForm(false); setFerramenta(null); }}>
@@ -2350,6 +2352,32 @@ function CartaoTab({ ferramentasRef, cartao, primeiroNomeUsuario, onAtualizarRec
             </div>
           ))}
         </div>
+      )}
+
+      {filtroPessoa && (
+        <button type="button" className="self-center min-h-[44px] rounded-full px-5 text-sm font-semibold text-white oculta-impressao" style={{ background: "#000" }}
+          onClick={async () => {
+            const itens = linhasMesTodas.filter((c) => c.nome === filtroPessoa);
+            const dia = dataVencimentoCartao(cartao, mesSelecionado) ? `, vence dia ${diaVencimentoCartao(cartao)}` : "";
+            const texto = [
+              `Olá, ${filtroPessoa}! Suas compras no cartão ${nomeCartao}`,
+              `Fatura de ${rotuloDoMes(mesSelecionado)}${dia}`,
+              "",
+              ...itens.map((c) => {
+                const d = dadosParcelamento(c);
+                return `• ${d.descricao}${d.parcelada ? ` ${d.numero}/${d.total}` : ""}: ${fmt(c.valor)}`;
+              }),
+              "",
+              `Total: ${fmt(itens.reduce((soma, c) => soma + c.valor, 0))}`,
+            ].join("\n");
+            if (navigator.share) {
+              try { await navigator.share({ text: texto }); return; }
+              catch (erro) { if (erro.name === "AbortError") return; }
+            }
+            window.location.href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+          }}>
+          Enviar relatório
+        </button>
       )}
 
     </div>
