@@ -764,7 +764,7 @@ function MeuCaixaApp({ usuario, compartilhamento }) {
               primeiroNome={(usuario.displayName || usuario.email || "").split(/\s+/)[0]}
               pagamentosCartaoPagos={pagamentosCartaoPagos}
               onPagarDespesa={(id) => setDespesas(despesas.map((d) => d.id === id ? { ...d, paga: !d.paga } : d))}
-              onPagarFatura={(chave) => setPagamentosCartaoPagos({ ...(pagamentosCartaoPagos || {}), [chave]: !pagamentosCartaoPagos?.[chave] })}
+              onPagarFatura={(chave, paga) => setPagamentosCartaoPagos({ ...(pagamentosCartaoPagos || {}), [chave]: paga })}
               onAbrirDespesas={(filtro, mes, editarId) => { setAtalhoDespesas({ filtro, mes, editarId }); setCartaoSelecionadoId(null); }}
               onAdicionar={() => ferramentasDespesasRef.current?.adicionar()}
               onIrPara={(destino) => { const cartao = cartoes.find((c) => destino === `cartao-${c.id}`); if (cartao) setCartaoSelecionadoId(cartao.id); setAba(destino); }}
@@ -1253,8 +1253,12 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, pagamentosCartaoPago
   const [fim] = useState(() => mesResumoInicial());
 
   const faturasDoMes = (chave) => cartoes.map((c) => {
-    const porMes = { [chave]: c.compras.filter((compra) => chaveDoMes(compra.data) === chave) };
-    return { cartao: c, total: totalAutomaticoEmMes(porMes, chave, pessoasAutomaticas, c) };
+    const doMes = c.compras.filter((compra) => chaveDoMes(compra.data) === chave);
+    const ehAdiantamento = (compra) => String(compra.tipoLancamento || "").startsWith("pagamento_antecipa");
+    // A tela inicial mostra o valor cheio: o pagamento antecipado não desconta, só marca como paga
+    const total = totalAutomaticoEmMes({ [chave]: doMes.filter((compra) => !ehAdiantamento(compra)) }, chave, pessoasAutomaticas, c);
+    const adiantado = Math.abs(totalAutomaticoEmMes({ [chave]: doMes.filter(ehAdiantamento) }, chave, pessoasAutomaticas, c));
+    return { cartao: c, total, quitada: total > 0 && Math.round(adiantado * 100) >= Math.round(total * 100) };
   }).filter((f) => f.total > 0);
   const despesasDoMes = (chave) => despesas.filter((d) => chaveDoMes(d.vencimento) === chave);
   const totalDoMes = (chave) => despesasDoMes(chave).reduce((s, d) => s + d.valor, 0) + faturasDoMes(chave).reduce((s, f) => s + f.total, 0);
@@ -1280,7 +1284,7 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, pagamentosCartaoPago
 
   const linhas = despesasDoMes(mes);
   const faturas = faturasDoMes(mes);
-  const faturaPaga = (id) => !!pagamentosCartaoPagos?.[`${id}-${mes}`];
+  const faturaPaga = (id) => pagamentosCartaoPagos?.[`${id}-${mes}`] ?? !!faturas.find((f) => f.cartao.id === id)?.quitada;
   const totalPago = linhas.filter((d) => d.paga).reduce((s, d) => s + d.valor, 0) + faturas.filter((f) => faturaPaga(f.cartao.id)).reduce((s, f) => s + f.total, 0);
 
   return (
@@ -1308,7 +1312,7 @@ function InicioTab({ despesas, cartoes, pessoasAutomaticas, pagamentosCartaoPago
           ...linhas.map((d) => ({ data: d.vencimento, el: <LinhaInicial key={d.id} Icon={iconeDaTelaInicial(d)} titulo={d.descricao} detalhe={textoVencimento(d.vencimento).replace(/^Venc(e|eu) (em )?/i, "")} valor={d.valor} paga={d.paga} onPagar={() => onPagarDespesa(d.id)} onClick={() => onAbrirDespesas("Todas", mes, d.id)} /> })),
           ...faturas.map(({ cartao, total }) => {
             const data = dataVencimentoCartao(cartao, mes);
-            return { data: data || "9999", el: <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe={data ? textoVencimento(data).replace(/^Venc(e|eu) (em )?/i, "") : ""} valor={total} paga={faturaPaga(cartao.id)} onPagar={() => onPagarFatura(`${cartao.id}-${mes}`)} onClick={() => onIrPara(`cartao-${cartao.id}`)} /> };
+            return { data: data || "9999", el: <LinhaInicial key={cartao.id} Icon={CreditCard} titulo={cartao.nome} detalhe={data ? textoVencimento(data).replace(/^Venc(e|eu) (em )?/i, "") : ""} valor={total} paga={faturaPaga(cartao.id)} onPagar={() => onPagarFatura(`${cartao.id}-${mes}`, !faturaPaga(cartao.id))} onClick={() => onIrPara(`cartao-${cartao.id}`)} /> };
           }),
         ].sort((a, b) => a.data.localeCompare(b.data)).map((item) => item.el)}
         {!linhas.length && !faturas.length && <p className="text-sm text-center py-6" style={{ color: COR.tintaSuave }}>Nenhuma despesa em {nomeLongo(mes)}.</p>}
